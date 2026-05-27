@@ -1,0 +1,419 @@
+AI Software Architect – Documentation Projet
+Version : MVP → V1
+Stack : Next.js 15 + TypeScript + Prisma + Ollama + TailwindCSS
+1. Présentation du projet
+Nom
+AI Software Architect (ou CodeMind, ArchitectAI, GenStack)
+
+Vision produit
+Une plateforme IA locale capable de transformer une simple idée en projet fullstack structuré, documenté et prêt à être déployé.
+
+Problème résolu
+Les développeurs et startups passent trop de temps sur :
+
+La conception initiale
+
+Le choix de la stack
+
+La création des fichiers et dossiers
+
+L’écriture du code CRUD
+
+La documentation
+
+Solution
+Un générateur IA qui produit automatiquement :
+
+Définition produit
+
+Features (MVP → avancées)
+
+Stack technique adaptée
+
+Roadmap produit & technique
+
+Architecture clean (dossiers, imports)
+
+Schéma Prisma (tables, relations)
+
+CRUD complet
+
+Pages, composants, layouts
+
+API routes
+
+Fausses données (seed)
+
+Documentation complète
+
+Différenciateurs clés
+Concurrent	Limite	Notre avantage
+Vercel v0	UI seulement	Fullstack + DB + API
+Replit AI	Cloud obligatoire	Local (Ollama)
+Lovable	Templates fixes	Génération dynamique
+Copilot	Complétion	Architecture entière
+2. Cible & Business Model
+Utilisateurs cibles
+Solo développeurs → génèrent des bases de projet rapidement
+
+Startups → MVP en 1 heure au lieu de 1 semaine
+
+Agences web → production de templates sur mesure
+
+Formateurs / écoles → création de projets pédagogiques
+
+Business model (Phase 10)
+Plan	Prix	Quota IA	Membres
+Free	0€	5 générations/mois	1
+Pro	19€/mois	Illimité	3
+Team	49€/mois	Illimité + priorité	10
+Enterprise	Sur devis	On-premise	Illimité
+Moteur de revenus
+Abonnements Stripe
+
+Templates premium
+
+Génération multi-framework (option payante)
+
+3. Features complètes
+✅ Génération automatique (core)
+Module	Contenu généré
+Définition produit	description, cible, business model, utilisateurs, modules, vision
+Features	MVP, advanced features, backlog, priorités, dépendances
+Stack technique	frontend/backend/db/auth, versions, justifications
+Roadmap	phases, sprints, jalons, dépendances techniques
+Architecture	dossiers, rôles, imports, clean architecture
+Schéma DB	tables, colonnes, relations, enums, indexes (Prisma)
+CRUD	create, update, delete, pagination, filtres, recherche
+Composants UI	DataTable, Modal, Form, Card, Sidebar, Navbar, Dashboard
+Layouts	dashboard, auth, public, admin
+Pages	/dashboard, /admin, /settings, /projects, /users
+Formulaires	validation Zod, champs dynamiques, erreurs, loading
+API routes	REST endpoints (GET, POST, PUT, DELETE)
+Fake data	seed.ts avec Faker.js, relations cohérentes
+Documentation	README, API.md, DB.md, ARCHITECTURE.md
+Diagrammes	Mermaid (relationnel, système, flux)
+✅ Assistant intégré (chat)
+Refactor de code
+
+Amélioration d’architecture
+
+Renommage modulaire
+
+Optimisation de structure
+
+✅ Multi-framework (Phase 12)
+Next.js (priorité)
+
+Nuxt
+
+NestJS
+
+Laravel
+
+Django
+
+4. Stack technique détaillée
+Frontend
+Catégorie	Technologie	Justification
+Framework	Next.js 15 (App Router)	Server Components, Actions, streaming
+Langage	TypeScript	Typer la génération IA
+UI	TailwindCSS + Shadcn UI	Génération de composants rapide
+State	Zustand	Léger, parfait pour l'éditeur
+Formulaires	React Hook Form + Zod	Validation type-safe
+Éditeur code	Monaco Editor	Expérience VSCode-like
+Diagrammes	Mermaid.js	Affichage architecture/DB
+Backend & IA
+Catégorie	Technologie
+API	Next.js Route Handlers (/app/api)
+Auth	Better Auth (moderne, App Router)
+ORM	Prisma
+Base de données	SQLite (dev) / PostgreSQL (prod)
+IA locale	Ollama
+Modèles	qwen2.5-coder, deepseek-coder, llama3, mistral
+SDK IA	ollama npm package
+Queue jobs	BullMQ + Redis
+Export fichiers	fs/promises + archiver (ZIP)
+Infrastructure
+Catégorie	Choix
+Hébergement	Vercel (front) + Neon/Supabase (DB)
+Conteneurisation	Docker + Docker Compose
+Monitoring	Sentry + Logtail/Pino
+Paiement	Stripe
+Emails	Resend
+5. Schéma de base de données (Prisma)
+Modèle principal simplifié (extrait de votre schema) :
+
+prisma
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  name          String?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  organizations OrganizationMember[]
+  teams         TeamMember[]
+  createdProjects Project[] @relation("ProjectOwner")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  members     OrganizationMember[]
+  teams       Team[]
+  projects    Project[]
+  createdAt   DateTime @default(now())
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  slug        String        @unique
+  description String?
+  status      ProjectStatus @default(DRAFT)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  ownerId     String
+  owner       User          @relation("ProjectOwner", fields: [ownerId], references: [id])
+  epics       Epic[]
+  techStack   Json?         // stockage flexible de la stack générée
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Epic {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  status      EpicStatus @default(TODO)
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id])
+  features    Feature[]
+  dependencies EpicDependency[]
+  createdAt   DateTime @default(now())
+}
+
+model Feature {
+  id          String        @id @default(cuid())
+  title       String
+  description String?
+  status      FeatureStatus @default(BACKLOG)
+  priority    Int           @default(1)
+  epicId      String
+  epic        Epic          @relation(fields: [epicId], references: [id])
+  dependencies FeatureDependency[]
+  createdAt   DateTime      @default(now())
+}
+
+enum ProjectStatus { DRAFT ACTIVE ARCHIVED }
+enum EpicStatus { TODO IN_PROGRESS DONE }
+enum FeatureStatus { BACKLOG PLANNED IN_PROGRESS DONE }
+Schéma complet inclut également Team, TeamMember, Account, Session, et les tables de dépendances.
+
+6. Architecture des dossiers (générée par l'IA)
+text
+📁 projet-genere/
+├── 📁 prisma/
+│   ├── schema.prisma
+│   └── seed.ts
+├── 📁 src/
+│   ├── 📁 app/
+│   │   ├── (auth)/login/page.tsx
+│   │   ├── dashboard/page.tsx
+│   │   ├── dashboard/projects/[id]/page.tsx
+│   │   └── api/[...routes]
+│   ├── 📁 components/
+│   │   ├── ui/ (Button, Card, Table...)
+│   │   ├── forms/ (LoginForm, ProjectForm...)
+│   │   └── layouts/ (Sidebar, Navbar)
+│   ├── 📁 features/
+│   │   ├── projects/
+│   │   ├── epics/
+│   │   └── generators/
+│   ├── 📁 lib/
+│   │   ├── prisma.ts
+│   │   ├── auth.ts
+│   │   └── utils.ts
+│   ├── 📁 server/
+│   │   ├── actions/ (create-project.action.ts)
+│   │   └── services/ (ai.service.ts)
+│   ├── 📁 ai/
+│   │   ├── orchestrator.ts
+│   │   ├── prompts/
+│   │   └── generators/
+│   └── 📁 store/ (zustand stores)
+├── 📁 docs/
+│   ├── README.md
+│   ├── API.md
+│   └── ARCHITECTURE.md
+├── package.json
+└── docker-compose.yml
+7. Roadmap de développement (MVP → V1)
+Phase 1 – Foundation (semaines 1-2)
+Next.js + TypeScript + Tailwind + Shadcn
+
+Prisma + SQLite
+
+Better Auth (login/register)
+
+Ollama installé (qwen2.5-coder)
+
+Phase 2 – Auth & Organizations (semaine 3)
+Pages login/register
+
+Création d’organisation
+
+Invitation membres (rôles)
+
+Middleware de protection
+
+Phase 3 – Project Management (semaine 4-5)
+CRUD projets
+
+Éditeur d’EPIC / Features
+
+Backlog et priorités
+
+Phase 4 – AI Engine (semaine 6-7) ⭐ cœur
+Orchestrateur IA (orchestrator.ts)
+
+Prompts pour définition produit
+
+Prompts pour schema Prisma
+
+Parsing des réponses IA (JSON + code)
+
+Génération de fichiers (fs)
+
+Phase 5 – Générateurs complets (semaine 8-9)
+Génération définition projet
+
+Génération features + roadmap
+
+Génération stack technique
+
+Génération schema Prisma
+
+Génération CRUD complet
+
+Génération pages/composants/layouts
+
+Phase 6 – Export & UX (semaine 10)
+Export ZIP
+
+Monaco Editor pour voir/modifier le code
+
+Visualisation Mermaid (DB, architecture)
+
+Phase 7 – Documentation & Seed (semaine 11)
+Génération automatique README, API.md
+
+Fake data avec Faker.js
+
+Seed DB cohérente
+
+Phase 8 – Billing (semaine 12)
+Stripe + quotas IA
+
+Plans Free/Pro
+
+8. Installation & Développement (guide technique)
+Prérequis
+Node.js 20+
+
+Docker (optionnel pour PostgreSQL)
+
+Ollama installé localement
+
+bash
+# 1. Cloner
+git clone https://github.com/your/ai-software-architect.git
+cd ai-software-architect
+
+# 2. Installer dépendances
+npm install
+
+# 3. Variables d’environnement
+cp .env.example .env.local
+# Ajouter OLLAMA_API_URL=http://localhost:11434
+
+# 4. Base de données
+npx prisma migrate dev --name init
+npx prisma db seed
+
+# 5. Lancer Ollama (autre terminal)
+ollama pull qwen2.5-coder
+ollama serve
+
+# 6. Lancer l’app
+npm run dev
+Tester une génération
+Aller sur http://localhost:3000/dashboard/projects/new
+
+Saisir : "Je veux créer un SaaS de réservation de salles de réunion"
+
+Cliquer Générer
+
+L’IA produit :
+
+Définition produit
+
+Features (MVP : auth, disponibilité, paiement)
+
+Stack (Next.js, Prisma, Stripe)
+
+Schema Prisma (User, Room, Booking, Payment)
+
+API routes + CRUD
+
+Export ZIP
+
+9. KPIs & Succès MVP
+Métrique	Cible MVP
+Temps de génération d’un projet	< 30 secondes
+Qualité du code généré (exécutable sans erreur)	> 80%
+Taux de rétention (J+7)	30%
+Projets générés par utilisateur actif	3 / mois
+Modèle IA utilisé par défaut	qwen2.5-coder (7B)
+10. Équipe & Rôles suggérés
+Rôle	Compétences	Missions
+Lead Dev Fullstack	Next.js, Prisma, Ollama	Architecture, générateurs
+AI Engineer	Prompt engineering, Ollama	Qualité des réponses IA
+Frontend UI	Tailwind, Shadcn, Monaco	Interface IDE-like
+DevOps	Docker, Vercel, Neon	Déploiement et scaling
+11. Risques & Mitigations
+Risque	Probabilité	Mitigation
+Réponse IA trop lente	Moyenne	Streaming + queue BullMQ + fallback modèle plus petit
+Code généré non fonctionnel	Élevée	Validation automatique + tests unitaires sur les sorties
+Complexité multi-framework	Moyenne	Commencer par Next.js uniquement pour MVP
+Coût si passage cloud	Faible	Rester sur Ollama local (gratuit)
+12. Conclusion & Appel à action
+AI Software Architect est un CTO artificiel local qui transforme une idée en projet fullstack prêt à coder.
+
+Prochaines étapes immédiates
+Valider ce document avec l’équipe
+
+Lancer Phase 1 (Foundation) – 1 semaine
+
+Créer un prototype du générateur Prisma (Phase 4)
+
+Tester avec 10 utilisateurs bêta
+
+Livrables finaux (V1)
+Application SaaS fonctionnelle
+
+Générateur complet (idée → projet)
+
+Export ZIP
+
+Documentation développeur
+
+Démo en ligne
+
+Prêt à construire le futur du développement assisté par IA.
