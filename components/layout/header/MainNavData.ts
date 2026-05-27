@@ -53,7 +53,7 @@ export const NAV_FLAT: Omit<NavItem, "children">[] = [
   {
     id: "dashboard",
     label: "dashboard",
-    href: "user/dashboard",
+    href: "/user/dashboard",
     order: 2,
     parentId: null,
     allowedRoles: ["user", "public"],
@@ -62,7 +62,7 @@ export const NAV_FLAT: Omit<NavItem, "children">[] = [
   {
     id: "dashboard-organization",
     label: "Organization",
-    href: "user/dashboard/organization",
+    href: "/user/dashboard/organizations",
     order: 3,
     parentId: null,
     allowedRoles: ["public"],
