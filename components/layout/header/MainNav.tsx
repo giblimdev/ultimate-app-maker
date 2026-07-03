@@ -1,289 +1,242 @@
+// components/layout/Nav.tsx
+
+///type : page
+/*role : Composant de navigation principale */
+/*fonctionnement : Affiche la navigation avec dropdowns au survol (desktop) ou au clic (mobile) */
+//imports []
+//exports [Nav]
+//useby [Layout]
+//noteIA merci de ne pas supprimer les commentaires ci-dessus, ils sont utilisés par l'IA pour comprendre le contexte du fichier et générer du code pertinent.
+
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  NAV_FLAT,
-  NavItem as NavItemType,
-  Role,
-} from "@/components/layout/header/MainNavData";
-import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@/components/ui/navigation-menu";
 import { ChevronDown } from "lucide-react";
+import { mainNav, NavItem } from "@/components/layout/header/MainNavData";
 
-interface MainNavProps {
-  variant: "desktop" | "mobile";
-  onNavigate: () => void;
-  userRole?: Role;
+interface NavProps {
+  mobile?: boolean;
 }
 
-export default function MainNav({
-  variant,
-  onNavigate,
-  userRole = "public",
-}: MainNavProps) {
+function Nav({ mobile = false }: NavProps) {
   const pathname = usePathname();
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const dropdownRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
 
-  // Build and filter navigation tree based on role and visibility
-  const navTree = useMemo(() => {
-    const itemMap = new Map<string, NavItemType>();
-    NAV_FLAT.forEach((item) => {
-      itemMap.set(item.id, { ...item, children: [] });
-    });
+  const isActive = (href?: string): boolean => {
+    if (!href) return false;
+    if (href === "/") return pathname === "/";
+    return pathname.startsWith(href);
+  };
 
-    const roots: NavItemType[] = [];
-    itemMap.forEach((item) => {
-      if (item.parentId && itemMap.has(item.parentId)) {
-        const parent = itemMap.get(item.parentId)!;
-        parent.children.push(item);
-      } else if (!item.parentId) {
-        roots.push(item);
+  const isItemActive = (item: NavItem): boolean => {
+    if (item.href && isActive(item.href)) return true;
+    if (item.children) {
+      return item.children.some((child) => isItemActive(child));
+    }
+    return false;
+  };
+
+  const toggleDropdown = (id: string) => {
+    setOpenDropdown(openDropdown === id ? null : id);
+  };
+
+  const getItemPath = (item: NavItem): string => {
+    if (item.href) return item.href;
+    if (item.children && item.children.length > 0) {
+      const firstChild = item.children[0];
+      if (firstChild.href) return firstChild.href;
+    }
+    return "#";
+  };
+
+  // Fermer le dropdown au clic en dehors
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (openDropdown) {
+        const ref = dropdownRefs.current[openDropdown];
+        if (ref && !ref.contains(event.target as Node)) {
+          setOpenDropdown(null);
+        }
       }
-    });
-
-    const sortByOrder = (items: NavItemType[]) => {
-      items.sort((a, b) => a.order - b.order);
-      items.forEach((item) => sortByOrder(item.children));
-    };
-    sortByOrder(roots);
-
-    const filterByRole = (items: NavItemType[]): NavItemType[] => {
-      return items
-        .filter(
-          (item) => item.isVisible && item.allowedRoles.includes(userRole),
-        )
-        .map((item) => ({
-          ...item,
-          children: filterByRole(item.children),
-        }))
-        .filter((item) => item.children.length > 0 || item.href);
     };
 
-    return filterByRole(roots);
-  }, [userRole]);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [openDropdown]);
 
-  if (navTree.length === 0) return null;
+  const renderNavItem = (item: NavItem, depth: number = 0): React.ReactNode => {
+    const hasChildren = item.children && item.children.length > 0;
+    const isOpen = openDropdown === item.id;
+    const active = isItemActive(item);
+    const itemPath = getItemPath(item);
 
-  if (variant === "desktop") {
-    return (
-      <NavigationMenu suppressHydrationWarning>
-        <NavigationMenuList>
-          {navTree.map((item) => (
-            <DesktopNavItem
-              key={item.id}
-              item={item}
-              pathname={pathname}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </NavigationMenuList>
-      </NavigationMenu>
-    );
-  }
+    if (mobile) {
+      // Version mobile - inchangée
+      if (hasChildren) {
+        return (
+          <div key={item.id} className="space-y-1">
+            <button
+              onClick={() => toggleDropdown(item.id)}
+              className={`
+                flex items-center justify-between w-full px-4 py-3 rounded-xl
+                transition-all duration-200
+                ${
+                  active
+                    ? "bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 text-blue-600 dark:text-blue-400 font-medium"
+                    : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+                }
+              `}
+            >
+              <div className="flex items-center gap-3">
+                <item.icon
+                  className={`w-5 h-5 ${active ? "text-blue-500" : ""}`}
+                />
+                <span className="text-sm">{item.label}</span>
+              </div>
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+              />
+            </button>
 
-  // Mobile variant
-  return (
-    <nav className="flex flex-col gap-1">
-      {navTree.map((item) => (
-        <MobileNavItem
+            {isOpen && (
+              <div className="ml-6 space-y-1 border-l-2 border-gray-200 dark:border-gray-700 pl-4">
+                {item.children!.map((child: NavItem) =>
+                  renderNavItem(child, depth + 1),
+                )}
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      return (
+        <Link
           key={item.id}
-          item={item}
-          pathname={pathname}
-          onLinkClick={onNavigate}
-          level={0}
-        />
-      ))}
+          href={itemPath}
+          className={`
+            flex items-center gap-3 px-4 py-3 rounded-xl
+            transition-all duration-200
+            ${
+              active
+                ? "bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 text-blue-600 dark:text-blue-400 font-medium"
+                : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+            }
+          `}
+        >
+          <item.icon className={`w-5 h-5 ${active ? "text-blue-500" : ""}`} />
+          <span className="text-sm">{item.label}</span>
+        </Link>
+      );
+    }
+
+    // Version desktop - CORRIGÉE
+    if (hasChildren) {
+      return (
+        <div
+          key={item.id}
+          className="relative"
+          ref={(el) => {
+            dropdownRefs.current[item.id] = el;
+          }}
+          onMouseEnter={() => setOpenDropdown(item.id)}
+          onMouseLeave={() => setOpenDropdown(null)}
+        >
+          <button
+            className={`
+              flex items-center gap-2 px-3 py-2 rounded-xl
+              text-sm font-medium transition-all duration-200
+              ${
+                active
+                  ? "bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 text-blue-600 dark:text-blue-400"
+                  : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800"
+              }
+            `}
+          >
+            <item.icon className="w-4 h-4" />
+            <span>{item.label}</span>
+            <ChevronDown
+              className={`w-3 h-3 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          {/* Dropdown avec position absolute et z-index élevé */}
+          <div
+            className={`
+              absolute left-0 top-full mt-1
+              w-64 
+              bg-white dark:bg-gray-800 
+              rounded-2xl shadow-2xl 
+              border border-gray-100 dark:border-gray-700
+              transition-all duration-200
+              z-50
+              ${isOpen ? "opacity-100 visible" : "opacity-0 invisible pointer-events-none"}
+            `}
+          >
+            <div className="p-2 space-y-1">
+              {item.children!.map((child: NavItem) => {
+                const childActive = isItemActive(child);
+                const childPath = getItemPath(child);
+
+                return (
+                  <Link
+                    key={child.id}
+                    href={childPath}
+                    className={`
+                      flex items-center gap-3 px-3 py-2 rounded-xl
+                      transition-all duration-200
+                      ${
+                        childActive
+                          ? "bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 text-blue-600 dark:text-blue-400"
+                          : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
+                      }
+                    `}
+                  >
+                    <child.icon className="w-4 h-4" />
+                    <span className="text-sm">{child.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <Link
+        key={item.id}
+        href={itemPath}
+        className={`
+          flex items-center gap-2 px-3 py-2 rounded-xl
+          text-sm font-medium transition-all duration-200
+          ${
+            active
+              ? "bg-gradient-to-r from-blue-50 to-purple-50 dark:from-blue-900/20 dark:to-purple-900/20 text-blue-600 dark:text-blue-400"
+              : "text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 hover:text-gray-900 dark:hover:text-white"
+          }
+        `}
+      >
+        <item.icon className="w-4 h-4" />
+        <span>{item.label}</span>
+      </Link>
+    );
+  };
+
+  return (
+    <nav
+      className={
+        mobile
+          ? "flex flex-col space-y-1"
+          : "flex items-center space-x-1 relative"
+      }
+      style={{ zIndex: mobile ? "auto" : "50" }}
+    >
+      {mainNav.map((item: NavItem) => renderNavItem(item))}
     </nav>
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Desktop navigation item (with optional dropdown)                          */
-/* -------------------------------------------------------------------------- */
-function DesktopNavItem({
-  item,
-  pathname,
-  onNavigate,
-}: {
-  item: NavItemType;
-  pathname: string;
-  onNavigate: () => void;
-}) {
-  const hasChildren = item.children.length > 0;
-  const isActive = item.href
-    ? pathname === item.href || pathname.startsWith(item.href + "/")
-    : false;
-
-  if (hasChildren) {
-    return (
-      <NavigationMenuItem>
-        <NavigationMenuTrigger
-          className={cn(isActive && "text-foreground font-medium")}
-        >
-          {item.label}
-        </NavigationMenuTrigger>
-        <NavigationMenuContent>
-          <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-            {item.children
-              .filter((child) => child.href)
-              .map((child) => (
-                <ListItem
-                  key={child.id}
-                  href={child.href!}
-                  title={child.label}
-                  onClick={onNavigate}
-                  className={cn(
-                    child.href &&
-                      (pathname === child.href ||
-                        pathname.startsWith(child.href + "/")) &&
-                      "bg-accent text-accent-foreground",
-                  )}
-                />
-              ))}
-          </ul>
-        </NavigationMenuContent>
-      </NavigationMenuItem>
-    );
-  }
-
-  if (!item.href) return null;
-
-  return (
-    <NavigationMenuItem>
-      <NavigationMenuLink asChild>
-        <Link
-          href={item.href}
-          onClick={onNavigate}
-          className={cn(
-            "group inline-flex h-10 w-max items-center justify-center rounded-md bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground focus:outline-none disabled:pointer-events-none disabled:opacity-50 data-[active]:bg-accent/50 data-[state=open]:bg-accent/50",
-            isActive && "bg-accent text-accent-foreground",
-          )}
-        >
-          {item.label}
-        </Link>
-      </NavigationMenuLink>
-    </NavigationMenuItem>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* Mobile navigation item (expandable)                                       */
-/* -------------------------------------------------------------------------- */
-function MobileNavItem({
-  item,
-  pathname,
-  onLinkClick,
-  level,
-}: {
-  item: NavItemType;
-  pathname: string;
-  onLinkClick: () => void;
-  level: number;
-}) {
-  const [isOpen, setIsOpen] = useState(false);
-  const hasChildren = item.children.length > 0;
-  const isActive = item.href
-    ? pathname === item.href || pathname.startsWith(item.href + "/")
-    : false;
-
-  return (
-    <div className="flex flex-col">
-      <div className="flex items-center justify-between">
-        {item.href ? (
-          <Link
-            href={item.href}
-            onClick={onLinkClick}
-            className={cn(
-              "flex-1 py-2 text-sm font-medium transition-colors hover:text-foreground",
-              isActive
-                ? "text-foreground font-semibold"
-                : "text-muted-foreground",
-              level > 0 && "pl-4",
-            )}
-          >
-            {item.label}
-          </Link>
-        ) : (
-          <span
-            className={cn(
-              "flex-1 py-2 text-sm font-medium",
-              level > 0 && "pl-4",
-            )}
-          >
-            {item.label}
-          </span>
-        )}
-        {hasChildren && (
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setIsOpen(!isOpen)}
-            className="h-8 w-8"
-            aria-expanded={isOpen}
-          >
-            <ChevronDown
-              className={cn(
-                "h-4 w-4 transition-transform",
-                isOpen && "rotate-180",
-              )}
-            />
-            <span className="sr-only">{isOpen ? "Collapse" : "Expand"}</span>
-          </Button>
-        )}
-      </div>
-      {hasChildren && isOpen && (
-        <div className="ml-4 border-l pl-2">
-          {item.children.map((child) => (
-            <MobileNavItem
-              key={child.id}
-              item={child}
-              pathname={pathname}
-              onLinkClick={onLinkClick}
-              level={level + 1}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* -------------------------------------------------------------------------- */
-/* ListItem component used inside dropdown                                    */
-/* -------------------------------------------------------------------------- */
-const ListItem = React.forwardRef<
-  HTMLAnchorElement,
-  React.ComponentPropsWithoutRef<"a">
->(({ className, title, children, ...props }, ref) => {
-  return (
-    <li>
-      <NavigationMenuLink asChild>
-        <a
-          ref={ref}
-          className={cn(
-            "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
-            className,
-          )}
-          {...props}
-        >
-          <div className="text-sm font-medium leading-none">{title}</div>
-          {children && (
-            <p className="line-clamp-2 text-sm leading-snug text-muted-foreground">
-              {children}
-            </p>
-          )}
-        </a>
-      </NavigationMenuLink>
-    </li>
-  );
-});
-ListItem.displayName = "ListItem";
+export default Nav;
