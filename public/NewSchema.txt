@@ -1,0 +1,582 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ============================================
+// BETTER AUTH - SCHEMA STANDARD
+// ============================================
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  role          String    @default("CLIENT")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions Session[]
+  accounts Account[]
+  profile Profile[]
+ 
+  glossaries Glossary[]
+  favorites Favorite[]
+  addresses Address[]
+  notifications Notification[]
+  drivers Driver[]
+  orderStatusHistories OrderStatusHistory[]
+  orders Order[] @relation("OrderUser")
+  customers Customer[]
+  stockMovements StockMovement[]
+  brandOwners BrandOwner[]
+  brands Brand[] @relation("BrandCreator")
+  teamMembers TeamMember[]
+  teams Team[] @relation("TeamCreator")
+  reviews Review[]
+  
+  // Relations Workspace
+  workspaceMemberships WorkspaceMember[]
+  workspacesCreated Workspace[] @relation("CreatedWorkspaces")
+  projects Project[]
+
+  @@map("users")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  userId       String
+  token        String   @unique
+  expiresAt    DateTime
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model Account {
+  id                    String   @id @default(cuid())
+  userId                String
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("accounts")
+}
+
+model Verification {
+  id         String   @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("verifications")
+}
+
+enum Role {
+  GUEST
+  CLIENT
+  BUSINESS
+  COLLABORATOR
+  LIVREUR
+  ADMIN
+}
+
+// ============================================
+// WORKSPACE - NOUVEAU MODÈLE CŒUR
+// ============================================
+
+model Workspace {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?
+  logo        String?
+  isActive    Boolean  @default(true)
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  createdBy   User              @relation("CreatedWorkspaces", fields: [createdById], references: [id])
+  members     WorkspaceMember[]
+  projects    Project[]
+  brands      Brand[]
+
+  @@index([slug])
+  @@index([createdById])
+  @@index([isActive])
+  @@map("workspaces")
+}
+
+model WorkspaceMember {
+  id           String   @id @default(cuid())
+  workspaceId  String
+  userId       String
+  role         WorkspaceRole @default(MEMBER)
+  joinedAt     DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  // Relations
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workspaceId, userId])
+  @@index([workspaceId])
+  @@index([userId])
+  @@map("workspace_members")
+}
+
+enum WorkspaceRole {
+  OWNER        // Propriétaire du workspace
+  ADMIN        // Administrateur
+  MANAGER      // Gestionnaire
+  DEVELOPER    // Développeur
+  DESIGNER     // Designer
+  VIEWER       // Lecteur seul
+}
+
+// ============================================
+// PROFIL UTILISATEUR (1:1 avec User)
+// ============================================
+
+model Profile {
+  id            String    @id @default(uuid()) @db.Uuid
+  bio           String?   @db.Text
+  phone         String?
+  website       String?
+  birthDate     DateTime?
+  gender        Gender?   @default(OTHER)
+  twitter       String?
+  instagram     String?
+  facebook      String?
+  linkedin      String?
+  preferences   Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  galleries Gallery[]
+  users User[]
+  
+  @@map("profiles")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+// ============================================
+// ORGANISATION & ÉQUIPES (Legacy - à migrer vers Workspace)
+// ============================================
+
+model Organization {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  logo        String?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  createdBy   User   @relation("CreatedOrganizations", fields: [createdById], references: [id])
+  createdById String
+
+  members  OrganizationMember[]
+  projects Project[]
+
+  @@index([slug])
+  @@index([createdById])
+}
+
+model OrganizationMember {
+  id             String     @id @default(cuid())
+  userId         String
+  organizationId String
+  role           MemberRole @default(VIEWER)
+  joinedAt       DateTime   @default(now())
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([userId])
+  @@index([organizationId])
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MANAGER
+  DEVELOPER
+  DESIGNER
+  VIEWER
+}
+
+// ============================================
+// PROJETS (lié à Workspace et optionnellement Organization)
+// ============================================
+
+model Project {
+  id             String        @id @default(cuid())
+  title          String
+  description    String?
+  status         ProjectStatus @default(DRAFT)
+  slug           String        @unique
+  workspaceId    String         // Workspace obligatoire
+  organizationId String?        // Organization optionnelle (legacy)
+  createdById    String
+  createdBy      User          @relation(fields: [createdById], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  // Relations
+  workspace    Workspace   @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  presentation Presentation?
+  techStack    TechStack?
+  features     Feature[]
+  userStories  UserStory[]
+  dbSchema     DbSchema?
+  sprints      Sprint[]
+  uxUi         UxUi?
+  files        File[]
+  tasks        Task[]
+  comments     Comment[]
+  userId       String?
+  prompts      Prompt[]
+
+  @@index([slug])
+  @@index([workspaceId])
+  @@index([organizationId])
+  @@index([status])
+}
+
+enum ProjectStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+// ============================================
+// MODULES PROJET
+// ============================================
+
+model Presentation {
+  id             String   @id @default(cuid())
+  projectId      String   @unique
+  vision         String?
+  objectives     String?
+  context        String?
+  bs             String[]
+  targetAudience String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model TechStack {
+  id         String   @id @default(cuid())
+  projectId  String   @unique
+  frontend   String?
+  backend    String?
+  database   String?
+  hosting    String?
+  otherTools String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Feature {
+  id          String   @id @default(cuid())
+  projectId   String
+  parentId    String?
+  name        String
+  description String?
+  priority    Priority @default(MEDIUM)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent   Feature?  @relation("FeatureHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children Feature[] @relation("FeatureHierarchy")
+
+  @@unique([projectId, name])
+  @@index([projectId])
+  @@index([parentId])
+}
+
+model UserStory {
+  id                 String   @id @default(cuid())
+  projectId          String
+  parentId           String?
+  title              String
+  description        String
+  acceptanceCriteria String?
+  priority           Priority @default(MEDIUM)
+  storyPoints        Int?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  project  Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  parent   UserStory?  @relation("StoryHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children UserStory[] @relation("StoryHierarchy")
+  files    File[]
+
+  @@index([projectId])
+  @@index([parentId])
+}
+
+model UxUi {
+  id           String   @id @default(cuid())
+  projectId    String   @unique
+  mockupUrl    String?
+  designSystem String?
+  components   Json?
+  colorPalette String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model DbSchema {
+  id         String   @id @default(cuid())
+  projectId  String   @unique
+  schemaText String?
+  diagramUrl String?
+  tables     Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ============================================
+// SPRINTS & TÂCHES
+// ============================================
+
+model Sprint {
+  id        String    @id @default(cuid())
+  projectId String
+  name      String
+  startDate DateTime?
+  endDate   DateTime?
+  goal      String?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   Task[]
+
+  @@index([projectId])
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  REVIEW
+  DONE
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model Task {
+  id            String     @id @default(cuid())
+  sprintId      String?
+  projectId     String
+  title         String
+  description   String?
+  status        TaskStatus @default(TODO)
+  priority      Priority   @default(MEDIUM)
+  assigneeId    String?
+  createdById   String
+  dueDate       DateTime?
+  completedAt   DateTime?
+  startedAt     DateTime?
+  archivedAt    DateTime?
+  position      Int        @default(0)
+  estimatedTime Int?
+  tags          String[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  sprint    Sprint?   @relation(fields: [sprintId], references: [id], onDelete: SetNull)
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee  User?     @relation("AssignedTasks", fields: [assigneeId], references: [id])
+  createdBy User      @relation("CreatedTasks", fields: [createdById], references: [id])
+  comments  Comment[]
+
+  @@index([projectId])
+  @@index([sprintId])
+  @@index([assigneeId])
+  @@index([status])
+  @@index([priority])
+  @@index([createdById])
+}
+
+// ============================================
+// COMMENTAIRES & NOTIFICATIONS
+// ============================================
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  taskId    String?
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+  @@index([taskId])
+  @@index([authorId])
+}
+
+model Notification {
+  id String @id @default(cuid())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id])
+
+  title   String
+  message String
+  read    Boolean @default(false)
+  type    String
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
+
+// ============================================
+// FICHIERS
+// ============================================
+
+model File {
+  id             String           @id @default(cuid())
+  projectId      String
+  name           String
+  url            String
+  mimeType       String?
+  type           String?
+  description    String?
+  fileDependency FileDependency[] @relation("FileDependencies")
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  parentId String?
+  parent   File?   @relation("FolderTree", fields: [parentId], references: [id], onDelete: Cascade)
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  files       File[]      @relation("FolderTree")
+  userStories UserStory[]
+
+  @@index([projectId])
+  @@index([parentId])
+}
+
+model FileDependency {
+  id         String  @id @default(cuid())
+  role       String
+  type       String
+  roleDetail String?
+  url        String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  files File[] @relation("FileDependencies")
+
+  @@index([type])
+}
+
+// ============================================
+// PROMPTS
+// ============================================
+
+model Prompt {
+  id        String   @id @default(cuid())
+  projectId String
+  origin    String // presentation, techStack, feature, userStory, dbSchema, uxUi, sprint, task
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+// ============================================
+// BRANDS (lié au Workspace)
+// ============================================
+
+model Brand {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  logo        String?
+  workspaceId String   // Workspace obligatoire
+  createdById String
+  teamId      String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator     User          @relation("BrandCreator", fields: [createdById], references: [id])
+  team        Team?         @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  owners      BrandOwner[]
+  restaurants Restaurant[]
+  recipes     Recipe[]
+  brandIngredients BrandIngredient[]
+  orders      Order[]
+  carts       Cart[]
+  dailyStats  DailyStats[]
+  promotions Promotion[]
+
+  @@index([workspaceId])
+  @@index([teamId])
+  @@map("brands")
+  galleries Gallery[]
+}
+
