@@ -111,7 +111,7 @@ export const mainNav: NavItem[] = [
       {
         id: "workspace-home",
         label: "Tous les Workspaces",
-        href: "/workspace",
+        href: "/workspaces",
         icon: Grid3x3,
         badgeColor: "bg-purple-500",
       },

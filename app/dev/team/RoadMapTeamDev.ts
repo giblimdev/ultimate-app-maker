@@ -172,3 +172,58 @@ export function getRoadMapProgress(): {
     doneAll: allDone,
   };
 }
+/*
+Étape 0 — Vérifier l'existant (status: "done")
+Avant de coder quoi que ce soit, confirme que ces fichiers compilent et fonctionnent tels quels — ils seront réutilisés tels quels par le module Team :
+
+lib/prisma.ts
+lib/auth/auth.ts
+components/crud/CrudToolbar.tsx
+components/crud/CrudFormDialog.tsx
+components/crud/SearchInput.tsx
+components/crud/ViewSelector.tsx
+components/crud/CrudLoading.tsx
+components/crud/CrudEmpty.tsx
+components/dialog/ConfirmDialog.tsx
+components/table/DataTable.tsx
+lib/utils/slugify.ts
+
+ 
+
+features/team/team.types.ts (aucune dépendance)
+lib/validation/team.ts (dépend des types pour cohérence, pas d'import direct)
+features/team/team.mapper.ts (dépend de team.types + Prisma Team)
+features/team/team.constants.ts (indépendant, peut être fait n'importe quand)
+
+Étape 3 — Couche data
+
+features/team/data/queries.ts
+features/team/data/mutations.ts (attention à assertNoCycle)
+
+Étape 4 — Server Actions
+
+actions/team/getTeams.ts
+actions/team/createTeam.ts
+actions/team/updateTeam.ts
+actions/team/deleteTeam.ts
+actions/team/reorderTeams.ts
+
+Étape 5 — Store
+
+stores/teamStore.ts (dépend des actions ci-dessus)
+
+Étape 6 — Composants UI (du plus simple au plus complexe)
+
+components//tea/TeamHeader.tsx
+components/team/TeamColumns.tsx
+components/team/TeamForm.tsx
+components/team/TeamDialog.tsx
+components/team/TeamDeleteDialog.tsx
+components/team/TeamPage.tsx (orchestrateur final, dépend de tout le reste)
+
+Étape 7 — Page Next.js
+
+app/workspaces/[workspaceId]/teams/page.tsx
+
+
+*/

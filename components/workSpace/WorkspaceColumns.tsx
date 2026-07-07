@@ -25,6 +25,7 @@ path: "components/workSpace/WorkspaceColumns.tsx",
 */
 // components/workSpace/WorkspaceColumns.tsx
 
+import Link from "next/link";
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -32,14 +33,8 @@ import { Badge } from "@/components/ui/badge";
 import { DragHandle } from "@/components/crud/DragHandle";
 import type { Workspace } from "@/features/workspace/workspace.types";
 
-/**
- * Définition des colonnes du tableau des workspaces.
- * Fonction pure, sans callback, car les actions (edit/delete) sont gérées par CrudTable.
- * @returns {ColumnDef<Workspace>[]} Colonnes pour le tableau
- */
 export function getWorkspaceColumns(): ColumnDef<Workspace>[] {
   return [
-    // Colonne de réorganisation (drag handle)
     {
       id: "drag",
       header: "",
@@ -47,15 +42,18 @@ export function getWorkspaceColumns(): ColumnDef<Workspace>[] {
       size: 40,
       enableSorting: false,
     },
-    // Nom
     {
       accessorKey: "name",
       header: "Nom",
       cell: ({ row }) => (
-        <span className="font-medium">{row.original.name}</span>
+        <Link
+          href={`/workspaces/${row.original.id}/teams`} // ✅ corrigé : "teams" au lieu de "team"
+          className="hover:underline text-blue-600 font-medium"
+        >
+          {row.original.name}
+        </Link>
       ),
     },
-    // Slug
     {
       accessorKey: "slug",
       header: "Slug",
@@ -65,7 +63,6 @@ export function getWorkspaceColumns(): ColumnDef<Workspace>[] {
         </span>
       ),
     },
-    // Statut (actif / inactif)
     {
       accessorKey: "isActive",
       header: "Statut",
@@ -75,7 +72,6 @@ export function getWorkspaceColumns(): ColumnDef<Workspace>[] {
         </Badge>
       ),
     },
-    // Date de création
     {
       accessorKey: "createdAt",
       header: "Créé le",

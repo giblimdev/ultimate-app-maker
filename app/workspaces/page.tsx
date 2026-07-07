@@ -71,6 +71,6 @@ export default async function WorkspacesPage() {
     );
   } catch (error) {
     console.error("Erreur lors du chargement des workspaces:", error);
-    throw error;
+    throw error; 
   }
 }

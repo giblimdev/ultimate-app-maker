@@ -165,7 +165,7 @@ export const teamFiles = [
     props: ["Aucune"],
     imports: [
       "ColumnDef (tanstack)",
-      "DragHandle (existant, corrigé v2)",
+      "DragHandle, utilise l'import en accord avec l'existant",
       "format (date-fns)",
       "Badge (ui)",
     ],
@@ -176,7 +176,7 @@ export const teamFiles = [
     type: "component",
   },
   {
-    path: "features/team/components/TeamForm.tsx",
+    path: "components/team/TeamForm.tsx",
     displayOrder: 5,
     role: "Formulaire création/modification",
     responsibilities: [
@@ -209,7 +209,7 @@ export const teamFiles = [
     type: "component",
   },
   {
-    path: "features/team/components/TeamDialog.tsx",
+    path: "components/team/TeamDialog.tsx",
     displayOrder: 6,
     role: "Dialogue unique de création ET de modification (utilise CrudFormDialog)",
     responsibilities: [
@@ -222,7 +222,7 @@ export const teamFiles = [
     ],
     fonctionnement:
       "Wrapper de CrudFormDialog (existant). Le choix create/update se fait par la prop `mode`.",
-    useby: ["features/team/components/TeamPage.tsx"],
+    useby: ["components/team/TeamPage.tsx"],
     props: [
       "mode: 'create' | 'edit'",
       "open: boolean",
@@ -257,7 +257,7 @@ export const teamFiles = [
       "Tester l'ouverture/fermeture, la soumission du formulaire, l'affichage des toasts, et l'appel à onSuccess.",
   },
   {
-    path: "features/team/components/TeamDeleteDialog.tsx",
+    path: "components/team/TeamDeleteDialog.tsx",
     displayOrder: 7,
     role: "Confirmation de suppression (utilise ConfirmDialog)",
     responsibilities: [
@@ -266,7 +266,7 @@ export const teamFiles = [
       "Afficher les notifications",
     ],
     fonctionnement: "Utilise ConfirmDialog (existant).",
-    useby: ["features/team/components/TeamPage.tsx"],
+    useby: ["components/team/TeamPage.tsx"],
     props: [
       "open: boolean",
       "onOpenChange: (open: boolean) => void",
@@ -527,7 +527,7 @@ export async function createTeamAction(workspaceId: string, data: unknown) {
       "revalidatePath(`/workspaces/${workspaceId}/teams`)",
     ],
     fonctionnement: "Server Action.",
-    useby: ["features/team/components/TeamDeleteDialog.tsx"],
+    useby: ["components/team/TeamDeleteDialog.tsx"],
     props: ["id: string", "workspaceId: string"],
     imports: [
       "auth (existant)",
@@ -683,7 +683,7 @@ export async function createTeamAction(workspaceId: string, data: unknown) {
   },
 
   // ============================================================
-  // 7. FICHIERS RÉUTILISÉS (2 corrigés v2 : CrudTable, DragHandle)
+  // 7. FICHIERS RÉUTILISÉS
   // ============================================================
   {
     path: "components/crud/CrudToolbar.tsx",
@@ -801,7 +801,7 @@ function SortableRow({ id, children }: { id: string; children: (listeners: any) 
     ],
     sideEffects: [],
     exports: ["CrudActions"],
-    status: "to-dev",
+    status: "done",
     note: "Ce composant a déjà les bonnes props (onMoveUp/onMoveDown). Le maillon manquant n'est pas ici mais dans CrudTable, qui ne les relie pas encore à TeamPage.",
     type: "generic",
     why: "Fournir des actions rapides (modifier, supprimer, voir, dupliquer, déplacer) pour chaque ligne du tableau. Les flèches complètent le DnD pour les utilisateurs qui préfèrent cliquer (accessibilité, mobile).",

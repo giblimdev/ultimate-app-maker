@@ -86,6 +86,10 @@ interface CrudTableProps<TData> {
   onOpen?: (row: TData) => void;
   /** Callback pour la réorganisation (optionnel) – active le DnD */
   onReorder?: (newData: TData[]) => void;
+  /** Callback pour déplacer l'élément vers le haut (optionnel) */
+  onMoveUp?: (row: TData) => void;
+  /** Callback pour déplacer l'élément vers le bas (optionnel) */
+  onMoveDown?: (row: TData) => void;
 }
 
 /**
@@ -103,6 +107,8 @@ export function CrudTable<TData extends Record<string, any>>({
   onDelete,
   onOpen,
   onReorder,
+  onMoveUp,
+  onMoveDown,
 }: CrudTableProps<TData>) {
   // État local pour les données (nécessaire pour le DnD optimiste)
   const [localData, setLocalData] = useState(data);
@@ -132,12 +138,14 @@ export function CrudTable<TData extends Record<string, any>>({
           onEdit={() => onEdit(row.original)}
           onDelete={() => onDelete(row.original)}
           onOpen={onOpen ? () => onOpen(row.original) : undefined}
+          onMoveUp={onMoveUp ? () => onMoveUp(row.original) : undefined}
+          onMoveDown={onMoveDown ? () => onMoveDown(row.original) : undefined}
         />
       ),
       size: 120,
     };
     return [...columns, actionColumn];
-  }, [columns, onEdit, onDelete, onOpen]);
+  }, [columns, onEdit, onDelete, onOpen, onMoveUp, onMoveDown]);
 
   // Gestionnaire de fin de drag
   const handleDragEnd = (event: DragEndEvent) => {

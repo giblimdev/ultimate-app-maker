@@ -25,9 +25,15 @@ path: "components/crud/CrudActions.tsx",
 
 */
 // components/crud/CrudActions.tsx
-
 import { Button } from "@/components/ui/button";
-import { Pencil, Trash2, ExternalLink, Copy } from "lucide-react";
+import {
+  Pencil,
+  Trash2,
+  ExternalLink,
+  Copy,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react";
 
 interface CrudActionsProps {
   /** Callback pour l'action d'édition */
@@ -38,12 +44,16 @@ interface CrudActionsProps {
   onOpen?: () => void;
   /** Callback pour l'action de duplication */
   onDuplicate?: () => void;
+  /** Callback pour déplacer l'élément vers le haut */
+  onMoveUp?: () => void;
+  /** Callback pour déplacer l'élément vers le bas */
+  onMoveDown?: () => void;
 }
 
 /**
  * Composant générique d'actions CRUD.
- * Affiche des boutons d'action (Edit, Delete, Open, Duplicate) uniquement
- * si le callback correspondant est fourni.
+ * Affiche des boutons d'action (Open, MoveUp, MoveDown, Edit, Duplicate, Delete)
+ * uniquement si le callback correspondant est fourni.
  * Utilisé par CrudTable pour injecter la colonne d'actions.
  */
 export function CrudActions({
@@ -51,6 +61,8 @@ export function CrudActions({
   onDelete,
   onOpen,
   onDuplicate,
+  onMoveUp,
+  onMoveDown,
 }: CrudActionsProps) {
   return (
     <div className="flex items-center gap-1">
@@ -63,6 +75,30 @@ export function CrudActions({
           aria-label="Ouvrir"
         >
           <ExternalLink className="h-4 w-4" />
+        </Button>
+      )}
+
+      {onMoveUp && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={onMoveUp}
+          aria-label="Monter"
+        >
+          <ArrowUp className="h-4 w-4" />
+        </Button>
+      )}
+
+      {onMoveDown && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          onClick={onMoveDown}
+          aria-label="Descendre"
+        >
+          <ArrowDown className="h-4 w-4" />
         </Button>
       )}
 

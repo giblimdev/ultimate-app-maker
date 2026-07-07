@@ -33,10 +33,11 @@ path: "actions/workspace/createWorkspace.ts",
 
 import { auth } from "@/lib/auth/auth";
 import { headers } from "next/headers";
+import prisma from "@/lib/prisma";
 import { CreateWorkspaceSchema } from "@/lib/validation/workspace";
-import { createWorkspace } from "@/features/workspace/data/mutations";
 import { workspaceMapper } from "@/features/workspace/workspace.mapper";
 import { revalidatePath } from "next/cache";
+import { slugify } from "@/lib/utils/slugify";
 import type { Workspace } from "@/features/workspace/workspace.types";
 
 export async function createWorkspaceAction(
@@ -56,10 +57,53 @@ export async function createWorkspaceAction(
   }
 
   try {
-    const prismaData = workspaceMapper.toCreate(parsed.data);
-    const created = await createWorkspace(prismaData, session.user.id);
-    const dto = workspaceMapper.toDto(created);
+    // Transaction : création du workspace + équipe par défaut
+    const result = await prisma.$transaction(async (tx) => {
+      // 1. Créer le workspace
+      const prismaData = workspaceMapper.toCreate(parsed.data);
+      const createdWorkspace = await tx.workspace.create({
+        data: {
+          ...prismaData,
+          userId: session.user.id,
+        },
+      });
+
+      // 2. Créer l'équipe par défaut
+      const defaultTeamName = "Générale";
+      const defaultTeamSlug = slugify(defaultTeamName);
+
+      // Vérifier l'unicité du slug dans le workspace (si besoin)
+      const existing = await tx.team.findUnique({
+        where: {
+          workspaceId_slug: {
+            workspaceId: createdWorkspace.id,
+            slug: defaultTeamSlug,
+          },
+        },
+      });
+
+      // Si le slug existe déjà, on ajoute un suffixe aléatoire pour éviter les conflits
+      const finalSlug = existing
+        ? `${defaultTeamSlug}-${Date.now().toString(36)}`
+        : defaultTeamSlug;
+
+      await tx.team.create({
+        data: {
+          name: defaultTeamName,
+          slug: finalSlug,
+          description: "Équipe par défaut du workspace",
+          isActive: true,
+          workspaceId: createdWorkspace.id,
+          creatorId: session.user.id,
+          displayOrder: 0,
+        },
+      });
+
+      return createdWorkspace;
+    });
+
     revalidatePath("/workspaces");
+    const dto = workspaceMapper.toDto(result);
     return { success: true, data: dto };
   } catch (error) {
     console.error("Erreur createWorkspace:", error);
