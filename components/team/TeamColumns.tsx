@@ -29,8 +29,9 @@
 
 
 */
-// componentsteam//TeamColumns.tsx
+// components/team/TeamColumns.tsx
 
+import Link from "next/link";
 import { ColumnDef } from "@tanstack/react-table";
 import { DragHandle } from "@/components/crud/DragHandle";
 import { Badge } from "@/components/ui/badge";
@@ -42,8 +43,9 @@ import type { Team } from "@/features/team/team.types";
  * Retourne la définition des colonnes pour le tableau des équipes.
  * La colonne d'actions (edit/delete/open) est injectée par CrudTable.
  * La colonne drag handle est présente mais les listeners sont gérés par CrudTable via contexte.
+ * @param workspaceId - L'identifiant du workspace (nécessaire pour construire les liens vers les projets)
  */
-export function getTeamColumns(): ColumnDef<Team>[] {
+export function getTeamColumns(workspaceId: string): ColumnDef<Team>[] {
   return [
     {
       id: "drag",
@@ -56,7 +58,12 @@ export function getTeamColumns(): ColumnDef<Team>[] {
       accessorKey: "name",
       header: "Nom",
       cell: ({ row }) => (
-        <span className="font-medium">{row.original.name}</span>
+        <Link
+          href={`/workspaces/${workspaceId}/teams/${row.original.id}/projects`}
+          className="hover:underline text-blue-600 font-medium"
+        >
+          {row.original.name}
+        </Link>
       ),
     },
     {

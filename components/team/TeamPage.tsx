@@ -181,7 +181,7 @@ export default function TeamPage({
 
       <CrudTable
         data={filteredTeams}
-        columns={getTeamColumns()}
+        columns={getTeamColumns(workspaceId)} // ✅ passez workspaceId
         loading={isLoading}
         rowKey="id"
         onEdit={handleEdit}

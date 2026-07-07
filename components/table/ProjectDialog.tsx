@@ -1,0 +1,38 @@
+//
+
+/*path: "features/project/components/ProjectDialog.tsx",
+    displayOrder: 6,
+    role: "Dialogue unique de création ET de modification (utilise CrudFormDialog)",
+    responsibilities: [
+      "Gérer l'ouverture/fermeture",
+      "Afficher ProjectForm avec les bonnes valeurs",
+      "En mode 'create' : appelle createProjectAction",
+      "En mode 'edit' : pré‑remplit via projectMapper.toForm(project), appelle updateProjectAction",
+      "Afficher les notifications (toast)",
+      "Appeler onSuccess() pour rafraîchir le store",
+    ],
+    fonctionnement: "Wrapper de CrudFormDialog.",
+    useby: ["features/project/components/ProjectPage.tsx"],
+    props: [
+      "mode: 'create' | 'edit'",
+      "open: boolean",
+      "onOpenChange: (open: boolean) => void",
+      "project?: Project | null",
+      "teamId: string",
+      "onSuccess: () => void",
+    ],
+    imports: [
+      "CrudFormDialog",
+      "ProjectForm",
+      "createProjectAction",
+      "updateProjectAction",
+      "projectMapper (toForm)",
+      "useToast",
+    ],
+    exports: ["default"],
+    sideEffects: [],
+    status: "to-dev",
+    note: "",
+    type: "component",
+  },
+  */
