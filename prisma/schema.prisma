@@ -8,19 +8,16 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  // url      = env("DATABASE_URL")  
-  //The datasource property `url` is no longer supported in schema files. 
-  //Move connection URLs for Migrate to `prisma.config.ts` and pass either `adapter` for a direct database connection. 
-  //See https://pris.ly/d/config-datasource and https://pris.ly/d/prisma7-client-config
 }
 
 // -------------------- Enums --------------------
-enum MemberRole {
+enum TeamRole {
   OWNER
   ADMIN
   MANAGER
   DEVELOPER
   DESIGNER
+  MEMBER
   VIEWER
 }
 
@@ -44,6 +41,17 @@ enum Priority {
   CRITICAL
 }
 
+enum ArtifactType {
+  PAGE
+  HOOK
+  COMPONENT
+  UTIL
+  SERVICE
+  LIBRARY
+  CONFIG
+  STYLE
+}
+
 ////////////////////////////////////////////
 ////// ----- Better Auth models ----- //////
 ////////////////////////////////////////////
@@ -54,46 +62,31 @@ model User {
   emailVerified Boolean  @default(false)
   name          String?
   image         String?
-  roles         String[] @default(["USER"]) //admin | USER | DEV
+  roles         String[] @default(["USER"])
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  // Relations Better Auth
   sessions Session[]
   accounts Account[]
 
-  // Relation Workspace (1:1)
-  workspace Workspace[]
-
-  projects Project[]
-
-  teams Team[]
-
-  userProfiles userProfile[]
-
-  teamMembers TeamMember[]
-
-  epics Epic[]
-
-  personas Persona[]
-
-  tasks Task[]
-
-  userStories UserStory[]
-
-  features Features[]
-
-  artefacts Artefact[]
-
-  files File[]
-
-  schemas Schema[]
-
-  schemaModels schemaModel[]
+  galleries    Gallery[]
+  workspaces   Workspace[]
+  projects     Project[]
+  teams        Team[]
+  userProfile  UserProfile?
+  teamMembers  TeamMember[]
+  epics        Epic[]
+  personas     Persona[]
+  tasks        Task[]
+  userStories  UserStory[]
+  features     Feature[]
+  artefacts    Artefact[]
+  files        File[]
+  schemas      Schema[]
+  schemaModels SchemaModel[]
+  sprints      Sprint[]
 
   schemaFields SchemaField[]
-
-  sprints Sprint[]
 }
 
 model Session {
@@ -101,8 +94,8 @@ model Session {
   expiresAt DateTime
   token     String   @unique
   userId    String
-  ipAddress String? // optionnel
-  userAgent String? // optionnel
+  ipAddress String?
+  userAgent String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -143,7 +136,7 @@ model Verification {
   @@index([identifier])
 }
 
-model userProfile {
+model UserProfile {
   id        String   @id @default(cuid())
   userId    String   @unique
   bio       String?
@@ -153,26 +146,94 @@ model userProfile {
   updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+enum GalleryVisibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+}
+
+model Gallery {
+  id          String  @id @default(cuid())
+  name        String
+  description String?
+  slug        String
+
+  coverImage String?
+
+  visibility GalleryVisibility @default(PRIVATE)
+
+  displayOrder Int @default(0)
+
+  userId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  items GalleryItem[]
+
+  @@unique([userId, slug])
+  @@index([userId])
+  @@map("galleries")
+}
+
+model GalleryItem {
+  id String @id @default(cuid())
+
+  title        String?
+  description  String?
+  displayOrder Int     @default(0)
+  url          String
+  thumbnail    String?
+
+  alt String?
+
+  width  Int?
+  height Int?
+
+  size Int?
+
+  mimeType String?
+
+  extension String?
+
+  order Int @default(0)
+
+  galleryId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gallery Gallery @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+
+  @@index([galleryId])
+  @@map("gallery_items")
 }
 
 ///////////////////////////////////////////////
 //////     WorkSpace - Brands - Teams     /////
 ///////////////////////////////////////////////
-model Workspace {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  logo        String?
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
 
-  //relation up
-  userId String @unique // Relation User (un workspace appartient à un user)
+model Workspace {
+  id           String   @id @default(cuid())
+  name         String
+  slug         String   @unique
+  displayOrder Int      @default(0)
+  description  String?
+  logo         String?
+  isActive     Boolean
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  userId String
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  //relations down
-  teams  Team[]
+
+  teams Team[]
 
   @@index([slug])
   @@index([userId])
@@ -180,389 +241,457 @@ model Workspace {
 }
 
 model Team {
-  id String @id @default(cuid())
+  id           String   @id @default(cuid())
+  name         String
+  description  String?
+  slug         String   @unique
+  logo         String?
+  color        String?
+  icon         String?
+  parentId     String?
+  displayOrder Int      @default(0)
+  workspaceId  String
+  creatorId    String
+  isActive     Boolean  @default(true)
+  isSystem     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String  @unique
-  logo        String?
-  color       String? // Couleur pour l'interface
-  icon        String? // Nom de l'icône Lucide
-
-  // Hiérarchie
-  parentId String? // null = racine
-  parent   Team?   @relation("TeamHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
-  children Team[]  @relation("TeamHierarchy")
-
-  // Ordre d'affichage
-  order Int @default(0)
-
-  // Appartenance
-  workspaceId String
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  // Membres
-  members TeamMember[]
-
-  // Projets assignés à cette équipe
-  projects Project[]
-
-  // Métadonnées
-  isActive  Boolean  @default(true)
-  isSystem  Boolean  @default(false) // Équipe système créée automatiquement
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  sprints   Sprint[]
+  parent      Team?        @relation("TeamHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children    Team[]       @relation("TeamHierarchy")
+  workspace   Workspace    @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  creator     User         @relation(fields: [creatorId], references: [id])
+  members     TeamMember[]
+  projects    Project[]
+  sprintTeams SprintTeam[]
 
   @@unique([workspaceId, slug])
-  // Index
   @@index([workspaceId])
   @@index([parentId])
   @@index([slug])
   @@map("teams")
 }
 
-// ============================================================
-// TEAM MEMBER
-// ============================================================
-
 model TeamMember {
-  id     String   @id @default(cuid())
-  userId String // L'utilisateur qui rejoint l'équipe
-  teamId String
-  role   TeamRole @default(MEMBER) // Rôle dans l'équipe
+  id           String   @id @default(cuid())
+  userId       String
+  teamId       String
+  role         TeamRole @default(MEMBER)
+  DisplayOrder Int      @default(0)
+  joinedAt     DateTime @default(now())
 
-  joinedAt DateTime @default(now())
-  Task     Task[]
-
-  // Relations
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  team  Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tasks TaskAssignment[]
 
   @@index([teamId])
+  @@index([userId])
   @@map("team_members")
 }
 
-enum TeamRole {
-  OWNER
-  ADMIN
-  MANAGER
-  DEVELOPER
-  DESIGNER
-  MEMBER
-}
+///////////////////////////
+/////     Project     //////
+///////////////////////////
 
-///////////////////////////
-/////     Projet     //////
-///////////////////////////
 model Project {
-  id String @id @default(cuid())
+  id           String        @id @default(cuid())
+  name         String
+  displayOrder Int           @default(0)
+  description  String?
+  slug         String
+  status       ProjectStatus @default(DRAFT)
+  teamId       String
+  creatorId    String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String        @unique
-  status      ProjectStatus @default(DRAFT)
-
-  // Appartenance
-  teamId String
-  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  // Métadonnées
-  isActive    Boolean     @default(true)
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
-  schema      Schema[]
+  team        Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator     User        @relation(fields: [creatorId], references: [id])
+  schemas     Schema[]
   epics       Epic[]
   personas    Persona[]
   userStories UserStory[]
-  features    Features[]
+  features    Feature[]
   artefacts   Artefact[]
   sprints     Sprint[]
 
   @@unique([teamId, slug])
-  // Index
   @@index([teamId])
+  @@index([status])
 }
+
+// ============================================================
+// SCHEMA (Database Schema Modeling)
+// ============================================================
 
 model Schema {
-  id String @id @default(cuid())
+  id           String   @id @default(cuid())
+  name         String
+  displayOrder Int      @default(0)
+  description  String?
+  slug         String
+  projectId    String
+  creatorId    String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String  @unique
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator      User          @relation(fields: [creatorId], references: [id])
+  schemaModels SchemaModel[]
 
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  schemaModels schemaModel[]
+  @@unique([projectId, slug])
+  @@index([projectId])
 }
 
-model schemaModel {
-  id String @id @default(cuid())
+model SchemaModel {
+  id           String   @id @default(cuid())
+  name         String
+  displayOrder Int      @default(0)
+  description  String?
+  slug         String
+  branch       String?
+  relations    String[]
+  index        String[]
+  schemaId     String
+  creatorId    String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String  @unique
-  branch      String? // entité fonctionnelle (ex: "projet", "user", "autre")
+  schema  Schema        @relation(fields: [schemaId], references: [id], onDelete: Cascade)
+  creator User          @relation(fields: [creatorId], references: [id])
+  fields  SchemaField[]
 
-  relations String[] // relations avec d'autres modèles (ex: ["user", "project"])
-  index     String[]
-  // Appartenance
-  schemaId  String
-  schema    Schema   @relation(fields: [schemaId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  fields SchemaField[]
+  @@unique([schemaId, slug])
+  @@index([schemaId])
 }
 
 model SchemaField {
-  id String @id @default(cuid())
+  id            String   @id @default(cuid())
+  name          String
+  displayOrder  Int      @default(0)
+  description   String?
+  slug          String
+  type          String
+  attributes    String[]
+  comment       String?
+  schemaModelId String
+  creatorId     String
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String   @unique
-  type        String
-  attributes  String[]
-  comment     String?
-  // Appartenance
+  schemaModel SchemaModel @relation(fields: [schemaModelId], references: [id], onDelete: Cascade)
+  creator     User        @relation(fields: [creatorId], references: [id])
 
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  schemaModels schemaModel[]
+  @@unique([schemaModelId, slug])
+  @@index([schemaModelId])
 }
+
+// ============================================================
+// PERSONA
+// ============================================================
 
 model Persona {
-  id String @id @default(cuid())
+  id           String   @id @default(cuid())
+  name         String
+  displayOrder Int      @default(0)
+  description  String?
+  slug         String
+  projectId    String
+  creatorId    String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  name        String
-  description String?
-  slug        String  @unique
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator User    @relation(fields: [creatorId], references: [id])
 
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
+  @@unique([projectId, slug])
+  @@index([projectId])
 }
+
+// ============================================================
+// EPIC
+// ============================================================
 
 model Epic {
-  id String @id @default(cuid())
+  id           String        @id @default(cuid())
+  name         String
+  displayOrder Int           @default(0)
+  description  String?
+  slug         String
+  status       ProjectStatus @default(DRAFT)
+  projectId    String
+  creatorId    String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String        @unique
-  status      ProjectStatus @default(DRAFT)
-  // Créateur
-  creatorId   String
-  creator     User          @relation(fields: [creatorId], references: [id])
-
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  userStories UserStory[]
-
-  // Métadonnées
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  project         Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator         User            @relation(fields: [creatorId], references: [id])
+  epicUserStories EpicUserStory[]
 
   @@unique([projectId, slug])
-  // Index
   @@index([projectId])
+  @@index([status])
 }
+
+model EpicUserStory {
+  id          String   @id @default(cuid())
+  epicId      String
+  userStoryId String
+  addedAt     DateTime @default(now())
+
+  epic      Epic      @relation(fields: [epicId], references: [id], onDelete: Cascade)
+  userStory UserStory @relation(fields: [userStoryId], references: [id], onDelete: Cascade)
+
+  @@unique([epicId, userStoryId])
+  @@map("epic_user_stories")
+}
+
+// ============================================================
+// USER STORY
+// ============================================================
 
 model UserStory {
-  id          String  @id @default(cuid())
-  name        String
-  description String?
-  slug        String  @unique
+  id           String   @id @default(cuid())
+  name         String
+  displayOrder Int      @default(0)
+  description  String?
+  slug         String
+  projectId    String
+  creatorId    String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  epics Epic[]
-
-  Tasks Task[]
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  // Métadonnées
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  sprints   Sprint[]
+  creator           User              @relation(fields: [creatorId], references: [id])
+  project           Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks             Task[]
+  sprintUserStories SprintUserStory[]
+  epicUserStories   EpicUserStory[]
 
   @@unique([projectId, slug])
-  // Index
   @@index([projectId])
 }
 
+// ============================================================
+// TASK
+// ============================================================
+
 model Task {
-  id          String     @id @default(cuid())
-  title       String
-  description String?
-  slug        String     @unique
-  status      TaskStatus @default(TODO)
-  priority    Priority   @default(MEDIUM)
+  id           String     @id @default(cuid())
+  title        String
+  displayOrder Int        @default(0)
+  description  String?
+  slug         String
+  status       TaskStatus @default(TODO)
+  priority     Priority   @default(MEDIUM)
+  creatorId    String
+  userStoryId  String
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  // Appartenance
-  userStoryId String
-  userStory   UserStory @relation(fields: [userStoryId], references: [id], onDelete: Cascade)
-
-  // Métadonnées
-  isActive    Boolean      @default(true)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  teamMembers TeamMember[]
+  creator     User             @relation(fields: [creatorId], references: [id])
+  userStory   UserStory        @relation(fields: [userStoryId], references: [id], onDelete: Cascade)
+  assignments TaskAssignment[]
 
   @@unique([userStoryId, slug])
-  // Index
   @@index([userStoryId])
+  @@index([status])
+  @@index([priority])
 }
 
-model Features {
-  id String @id @default(cuid())
+// ============================================================
+// TASK ASSIGNMENT (Junction Table)
+// ============================================================
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String  @unique
+model TaskAssignment {
+  id           String   @id @default(cuid())
+  taskId       String
+  teamMemberId String
+  assignedAt   DateTime @default(now())
 
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  task       Task       @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  teamMember TeamMember @relation(fields: [teamMemberId], references: [id], onDelete: Cascade)
 
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
+  @@unique([taskId, teamMemberId])
+  @@index([taskId])
+  @@index([teamMemberId])
+  @@map("task_assignments")
 }
+
+// ============================================================
+// FEATURE
+// ============================================================
+
+model Feature {
+  id           String  @id @default(cuid())
+  name         String
+  displayOrder Int     @default(0)
+  category     String
+  description  String?
+  slug         String
+  projectId    String
+  creatorId    String
+  parentId     String?
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  project  Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator  User      @relation(fields: [creatorId], references: [id])
+  parent   Feature?  @relation("FeatureHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Feature[] @relation("FeatureHierarchy")
+
+  @@unique([projectId, slug])
+  @@index([projectId])
+}
+
+// ============================================================
+// ARTEFACT
+// ============================================================
 
 model Artefact {
-  id String @id @default(cuid())
+  id           String       @id @default(cuid())
+  name         String
+  displayOrder Int          @default(0)
+  description  String?
+  slug         String
+  path         String
+  type         ArtifactType
+  role         String
+  functioning  String
+  imports      String[]
+  exports      String[]
+  props        Json?
+  usedBy       String[]
+  notes        String?
+  projectId    String
+  creatorId    String
+  isActive     Boolean      @default(true)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
-  // Informations de base
-  // ============================================================
-  // Informations de base
-  // ============================================================
-  name        String // Nom du fichier (ex: "useAuth", "UserCard")
-  description String? // Description courte
-  slug        String  @unique // Slug pour l'URL (ex: "use-auth")
+  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator         User             @relation(fields: [creatorId], references: [id])
+  files           File[]
+  sprintArtefacts SprintArtefact[]
 
-  // ============================================================
-  // Métadonnées techniques
-  // ============================================================
-  path        String // Chemin complet (ex: "src/lib/hooks/useAuth.ts")
-  type        ArtifactType // Type: HOOK, COMPONENT, UTIL, SERVICE, etc.
-  // ============================================================
-  // Documentation (template obligatoire)
-  // ============================================================
-  role        String // "À quoi sert ce fichier ?" (1 phrase)
-  functioning String // "Comment ça fonctionne ?" (explication détaillée)
-  imports     String[] // Dépendances (ex: ["react", "@/store/cart"])
-  exports     String[] // Ce que le fichier expose (ex: ["useAuth", "AuthContext"])
-  props       Json? // Props du composant/hook (format JSON structuré)
-
-  useBy  String[]
-  export String[]
-  import String[]
-  note   String?
-
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  files File[]
-
-  sprints Sprint[]
+  @@unique([projectId, slug])
+  @@index([projectId])
+  @@index([type])
 }
 
-enum ArtifactType {
-  PAGE
-  HOOK
-  COMPONENT
-  UTIL
-  SERVICE
-  LIBRARY
-  CONFIG
-  STYLE
-}
+// ============================================================
+// FILE
+// ============================================================
 
 model File {
-  id String @id @default(cuid())
-
-  // Informations de base
+  id          String     @id @default(cuid())
   name        String
   description String?
-  slug        String  @unique
-  url         String
+  slug        String
+  path        String
+  fileStatu   FileStatus
+  artefactId  String
+  creatorId   String
+  isActive    Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 
-  // Appartenance
-  artefactId String
-  artefact   Artefact @relation(fields: [artefactId], references: [id], onDelete: Cascade)
+  artefact Artefact @relation(fields: [artefactId], references: [id], onDelete: Cascade)
+  creator  User     @relation(fields: [creatorId], references: [id])
 
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
+  @@unique([artefactId, slug])
+  @@index([artefactId])
 }
+
+enum FileStatus {
+  DRAFT
+  TODO
+  REVIEW
+  APPROVED
+  PUBLISHED
+  ARCHIVED
+}
+
+// ============================================================
+// SPRINT
+// ============================================================
 
 model Sprint {
-  id String @id @default(cuid())
+  id           String   @id @default(cuid())
+  name         String
+  displayOrder Int      @default(0)
+  description  String?
+  slug         String
+  projectId    String
+  creatorId    String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 
-  // Informations de base
-  name        String
-  description String?
-  slug        String  @unique
+  project           Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator           User              @relation(fields: [creatorId], references: [id])
+  sprintUserStories SprintUserStory[]
+  sprintArtefacts   SprintArtefact[]
+  sprintTeams       SprintTeam[]
 
-  // Appartenance
-  projectId String
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  // Créateur
-  creatorId String
-  creator   User   @relation(fields: [creatorId], references: [id])
-
-  userstories UserStory[]
-  artefacts   Artefact[]
-  Team        Team[]
+  @@unique([projectId, slug])
+  @@index([projectId])
 }
 
-/**
- */
+// ============================================================
+// SPRINT JUNCTION TABLES
+// ============================================================
+
+model SprintUserStory {
+  id          String   @id @default(cuid())
+  sprintId    String
+  userStoryId String
+  addedAt     DateTime @default(now())
+
+  sprint    Sprint    @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  userStory UserStory @relation(fields: [userStoryId], references: [id], onDelete: Cascade)
+
+  @@unique([sprintId, userStoryId])
+  @@index([sprintId])
+  @@index([userStoryId])
+  @@map("sprint_user_stories")
+}
+
+model SprintArtefact {
+  id         String   @id @default(cuid())
+  sprintId   String
+  artefactId String
+  addedAt    DateTime @default(now())
+
+  sprint   Sprint   @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  artefact Artefact @relation(fields: [artefactId], references: [id], onDelete: Cascade)
+
+  @@unique([sprintId, artefactId])
+  @@index([sprintId])
+  @@index([artefactId])
+  @@map("sprint_artefacts")
+}
+
+model SprintTeam {
+  id       String   @id @default(cuid())
+  sprintId String
+  teamId   String
+  addedAt  DateTime @default(now())
+
+  sprint Sprint @relation(fields: [sprintId], references: [id], onDelete: Cascade)
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([sprintId, teamId])
+  @@index([sprintId])
+  @@index([teamId])
+  @@map("sprint_teams")
+}

@@ -1,4 +1,4 @@
-// app/devpage.tsx
+// app/dev/page.tsx
 
 import { CodeBlock } from "@/components/ui/code-block";
 import {
@@ -19,8 +19,6 @@ import {
   Box,
   Settings,
 } from "lucide-react";
-
-// Schéma Prisma complet (extrait mais suffisant pour la démo)
 
 export default function FullDocumentationPage() {
   return (

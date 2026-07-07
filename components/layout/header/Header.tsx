@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Logo from "./Logo";
-import  MainNav  from "./MainNav";
+import MainNav from "./MainNav";
 import UserMenu from "./UserMenu";
+import { Menu, X } from "lucide-react";
 
 export default function Header() {
   const [mobileOpen, setMobileOpen] = React.useState(false);
@@ -15,7 +16,7 @@ export default function Header() {
 
         {/* Desktop nav */}
         <div className="hidden md:block">
-          <MainNav variant="desktop" onNavigate={() => {}} />
+          <MainNav mobile={false} />
         </div>
 
         <div className="flex items-center gap-3">
@@ -25,26 +26,21 @@ export default function Header() {
           <button
             type="button"
             className="md:hidden inline-flex items-center justify-center rounded border px-3 py-2 text-sm"
-            aria-label="Ouvrir le menu"
+            aria-label={mobileOpen ? "Fermer le menu" : "Ouvrir le menu"}
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen((v) => !v)}
           >
-            ☰
+            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
 
       {/* Mobile nav panel */}
-      {mobileOpen ? (
-        <div className="md:hidden border-t px-4 py-3">
-          <MainNav
-            variant="mobile"
-            onNavigate={() => {
-              setMobileOpen(false);
-            }}
-          />
+      {mobileOpen && (
+        <div className="md:hidden border-t px-4 py-3" id="mobile-menu">
+          <MainNav mobile onNavigate={() => setMobileOpen(false)} />
         </div>
-      ) : null}
+      )}
     </header>
   );
 }

@@ -93,7 +93,7 @@ function Up2Date() {
             <FolderTree className="w-5 h-5" />
           </div>
           <h2 className="text-xl font-semibold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent">
-            Architecture Next.js 14
+            Architecture Next.js 16
           </h2>
         </div>
 
@@ -1293,136 +1293,300 @@ function Up2Date() {
         </div>
       </section>
 
-      {/* 5. CHARTE GRAPHIQUE */}
-      <section className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 dark:border-gray-800/50 p-6 shadow-xl shadow-teal-500/5">
+      {/* 6. PRISMA SCHEMA - NOTIONS ESSENTIELLES */}
+      <section className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-sm rounded-2xl border border-gray-200/50 dark:border-gray-800/50 p-6 shadow-xl shadow-indigo-500/5">
         <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 bg-gradient-to-br from-teal-500 to-cyan-500 rounded-xl text-white shadow-lg shadow-teal-500/25">
-            <Palette className="w-5 h-5" />
+          <div className="p-2 bg-gradient-to-br from-indigo-500 to-blue-500 rounded-xl text-white shadow-lg shadow-indigo-500/25">
+            <Database className="w-5 h-5" />
           </div>
-          <h2 className="text-xl font-semibold bg-gradient-to-r from-teal-600 to-cyan-600 bg-clip-text text-transparent">
-            Charte Graphique
+          <h2 className="text-xl font-semibold bg-gradient-to-r from-indigo-600 to-blue-600 bg-clip-text text-transparent">
+            Prisma Schema - Notions Essentielles
           </h2>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="p-4 bg-gradient-to-br from-teal-50/50 to-cyan-50/50 dark:from-teal-950/20 dark:to-cyan-950/20 rounded-xl border border-teal-100/50 dark:border-teal-800/30">
-            <h4 className="font-medium text-gray-900 dark:text-white mb-2">
-              🎨 Couleurs
+        <div className="space-y-6">
+          {/* 6.1 Attributs de base */}
+          <div className="p-4 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-950/20 rounded-xl border border-indigo-100/50 dark:border-indigo-800/30">
+            <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+              🔷 Attributs de base
             </h4>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-blue-500"></div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
-                  Blue #3B82F6
-                </span>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @id
+                  </code>
+                  <span className="text-xs text-gray-400">Clé primaire</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  id String @id @default(cuid())
+                </code>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-purple-500"></div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
-                  Purple #8B5CF6
-                </span>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @default()
+                  </code>
+                  <span className="text-xs text-gray-400">
+                    Valeur par défaut
+                  </span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  status String @default("ACTIVE")
+                </code>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-pink-500"></div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
-                  Pink #EC4899
-                </span>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @unique
+                  </code>
+                  <span className="text-xs text-gray-400">Valeur unique</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  email String @unique
+                </code>
               </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-teal-500"></div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
-                  Teal #14B8A6
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-orange-500"></div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
-                  Orange #F97316
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <div className="w-6 h-6 rounded-full bg-rose-500"></div>
-                <span className="text-xs text-gray-600 dark:text-gray-400">
-                  Rose #F43F5E
-                </span>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @db.Text
+                  </code>
+                  <span className="text-xs text-gray-400">Texte long</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  content String @db.Text
+                </code>
               </div>
             </div>
           </div>
 
-          <div className="p-4 bg-gradient-to-br from-teal-50/50 to-cyan-50/50 dark:from-teal-950/20 dark:to-cyan-950/20 rounded-xl border border-teal-100/50 dark:border-teal-800/30">
-            <h4 className="font-medium text-gray-900 dark:text-white mb-2">
-              📐 Typographie
+          {/* 6.2 Attributs de date */}
+          <div className="p-4 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-950/20 rounded-xl border border-indigo-100/50 dark:border-indigo-800/30">
+            <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+              🔷 Attributs de date
             </h4>
-            <div className="space-y-2">
-              <div className="text-2xl font-bold text-gray-900 dark:text-white">
-                Inter
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @default(now())
+                  </code>
+                  <span className="text-xs text-gray-400">Date actuelle</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  createdAt DateTime @default(now())
+                </code>
               </div>
-              <div className="text-sm text-gray-500 dark:text-gray-400">
-                Font par défaut
-              </div>
-              <div className="mt-2 text-xs text-gray-400">
-                <span className="font-mono">
-                  font-family: 'Inter', sans-serif
-                </span>
-              </div>
-              <div className="flex gap-2 mt-2">
-                <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded">
-                  Thin
-                </span>
-                <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded font-light">
-                  Light
-                </span>
-                <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded font-normal">
-                  Regular
-                </span>
-                <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded font-medium">
-                  Medium
-                </span>
-                <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded font-semibold">
-                  Semibold
-                </span>
-                <span className="text-xs px-2 py-1 bg-gray-100 dark:bg-gray-800 rounded font-bold">
-                  Bold
-                </span>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @updatedAt
+                  </code>
+                  <span className="text-xs text-gray-400">
+                    Mise à jour auto
+                  </span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  updatedAt DateTime @updatedAt
+                </code>
               </div>
             </div>
           </div>
 
-          <div className="p-4 bg-gradient-to-br from-teal-50/50 to-cyan-50/50 dark:from-teal-950/20 dark:to-cyan-950/20 rounded-xl border border-teal-100/50 dark:border-teal-800/30 md:col-span-2">
-            <h4 className="font-medium text-gray-900 dark:text-white mb-2">
-              📦 Composants UI (shadcn/ui)
+          {/* 6.3 Relations */}
+          <div className="p-4 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-950/20 rounded-xl border border-indigo-100/50 dark:border-indigo-800/30">
+            <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+              🔷 Relations
             </h4>
-            <div className="flex flex-wrap gap-2">
-              <span className="px-3 py-1.5 bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400 rounded-lg text-sm">
-                Button
-              </span>
-              <span className="px-3 py-1.5 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 rounded-lg text-sm">
-                Card
-              </span>
-              <span className="px-3 py-1.5 bg-pink-100 dark:bg-pink-900/30 text-pink-700 dark:text-pink-400 rounded-lg text-sm">
-                Dialog
-              </span>
-              <span className="px-3 py-1.5 bg-teal-100 dark:bg-teal-900/30 text-teal-700 dark:text-teal-400 rounded-lg text-sm">
-                Dropdown
-              </span>
-              <span className="px-3 py-1.5 bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-400 rounded-lg text-sm">
-                Input
-              </span>
-              <span className="px-3 py-1.5 bg-rose-100 dark:bg-rose-900/30 text-rose-700 dark:text-rose-400 rounded-lg text-sm">
-                Select
-              </span>
-              <span className="px-3 py-1.5 bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 rounded-lg text-sm">
-                Table
-              </span>
-              <span className="px-3 py-1.5 bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 rounded-lg text-sm">
-                Tabs
-              </span>
-              <span className="px-3 py-1.5 bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-400 rounded-lg text-sm">
-                Toast
-              </span>
-              <span className="px-3 py-1.5 bg-cyan-100 dark:bg-cyan-900/30 text-cyan-700 dark:text-cyan-400 rounded-lg text-sm">
-                Tooltip
-              </span>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @relation
+                  </code>
+                  <span className="text-xs text-gray-400">Lien 1:N</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  workspace Workspace @relation(fields: [workspaceId],
+                  references: [id])
+                </code>
+              </div>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    onDelete: Cascade
+                  </code>
+                  <span className="text-xs text-gray-400">
+                    Suppression en cascade
+                  </span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  @relation(..., onDelete: Cascade)
+                </code>
+              </div>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    onDelete: SetNull
+                  </code>
+                  <span className="text-xs text-gray-400">Mettre à NULL</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  @relation(..., onDelete: SetNull)
+                </code>
+              </div>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @@unique()
+                  </code>
+                  <span className="text-xs text-gray-400">
+                    Unicité composée
+                  </span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  @@unique([workspaceId, userId])
+                </code>
+              </div>
+            </div>
+          </div>
+
+          {/* 6.4 Index */}
+          <div className="p-4 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-950/20 rounded-xl border border-indigo-100/50 dark:border-indigo-800/30">
+            <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+              🔷 Index
+            </h4>
+            <div className="grid gap-3 md:grid-cols-2">
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @@index()
+                  </code>
+                  <span className="text-xs text-gray-400">Créer un index</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  @@index([email])
+                </code>
+              </div>
+              <div className="p-3 bg-white/50 dark:bg-gray-800/50 rounded-lg">
+                <div className="flex items-center justify-between">
+                  <code className="text-sm font-mono text-indigo-600 dark:text-indigo-400">
+                    @@map()
+                  </code>
+                  <span className="text-xs text-gray-400">Nom de table</span>
+                </div>
+                <code className="text-xs font-mono text-gray-600 dark:text-gray-400 block mt-1">
+                  @@map("users")
+                </code>
+              </div>
+            </div>
+          </div>
+
+          {/* 6.5 Exemple complet */}
+          <div className="p-4 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-950/20 rounded-xl border border-indigo-100/50 dark:border-indigo-800/30">
+            <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+              📋 Exemple complet de modèle
+            </h4>
+            <div className="bg-gray-900 dark:bg-gray-950 rounded-lg p-4 overflow-x-auto">
+              <pre className="text-xs font-mono text-gray-300 whitespace-pre-wrap">
+                {`model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String?
+  role        String   @default("USER")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relations
+  workspaceId String
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  
+  // Index
+  @@index([email])
+  @@map("users")
+}`}
+              </pre>
+            </div>
+          </div>
+
+          {/* 6.6 Récapitulatif rapide */}
+          <div className="p-4 bg-gradient-to-br from-indigo-50/50 to-blue-50/50 dark:from-indigo-950/20 dark:to-blue-950/20 rounded-xl border border-indigo-100/50 dark:border-indigo-800/30">
+            <h4 className="font-medium text-gray-900 dark:text-white mb-3">
+              📌 Récapitulatif rapide
+            </h4>
+            <div className="grid gap-2 md:grid-cols-2 text-sm text-gray-600 dark:text-gray-400">
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Clé primaire :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @id @default(cuid())
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Champ unique :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @unique
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Date création :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @default(now())
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Date mise à jour :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @updatedAt
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Texte long :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @db.Text
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Relation 1:N :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @relation
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Suppression cascade :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    onDelete: Cascade
+                  </code>
+                </div>
+              </div>
+              <div className="flex items-start gap-2">
+                <span className="text-indigo-500">•</span>
+                <div>
+                  <span className="font-medium">Unicité composée :</span>
+                  <code className="ml-1 px-1.5 py-0.5 bg-indigo-100 dark:bg-indigo-900/30 rounded text-xs">
+                    @@unique([a, b])
+                  </code>
+                </div>
+              </div>
             </div>
           </div>
         </div>

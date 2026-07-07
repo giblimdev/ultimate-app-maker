@@ -132,12 +132,15 @@ export const mainNav: NavItem[] = [
       {
         id: "workspace-team",
         label: "Équipe",
-        href: "/workspace/team",
+        href: "/team",
         icon: Users,
         badgeColor: "bg-green-500",
       },
     ],
   },
+  // ============================================
+  // 2bis. Team
+  // ============================================
 
   // ============================================
   // 3. PROJET

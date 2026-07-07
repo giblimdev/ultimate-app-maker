@@ -148,9 +148,7 @@ export function FileExplorer({ rootPath = EXPLORE_ROOT }: FileExplorerProps) {
                 {selectedFile.path}
               </span>
             </div>
-            <CodeBlock
-              code={fileContent}
-            />
+            <CodeBlock code={fileContent} />
           </>
         ) : (
           <div className="flex items-center justify-center h-full text-gray-500 text-sm">

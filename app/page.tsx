@@ -32,8 +32,6 @@ import {
   CloudCog,
 } from "lucide-react";
 import Header from "@/components/layout/header/Header";
-import Test from "@/components/projet/ComposantTest";
-import { ProjectCard } from "@/components/projet/ProjectIntro";
 
 const features = [
   {
@@ -342,8 +340,6 @@ export default function Home() {
                   <Link href="/auth/register">Démarrer maintenant</Link>
                 </Button>
               </div>
-
-              <ProjectCard />
             </div>
           </div>
         </section>

@@ -1,4 +1,7 @@
+//app/dev/bs/page.tsx
+
 import React from "react";
+import Image from "next/image";
 
 function Page() {
   return (
@@ -17,7 +20,77 @@ function Page() {
 
       <section className="space-y-4 rounded-2xl border p-6">
         <h2 className="text-2xl font-semibold">TanStack Table c’est quoi ?</h2>
+        <section className="rounded-xl border bg-card p-6 shadow-sm">
+          <div className="flex items-start gap-6">
+            <Image
+              src="/images/neo.png"
+              alt="Neo"
+              width={120}
+              height={120}
+              className="rounded-full border"
+              priority
+            />
 
+            <div className="flex-1 space-y-4">
+              <div>
+                <h3 className="text-2xl font-bold">Neo</h3>
+
+                <span className="inline-flex rounded-full bg-green-100 px-3 py-1 text-sm font-medium text-green-700">
+                  Official System Account
+                </span>
+              </div>
+
+              <blockquote className="border-l-4 pl-4 italic text-muted-foreground">
+                "Every great project starts with a template."
+              </blockquote>
+
+              <div className="grid gap-2 sm:grid-cols-2">
+                <div>
+                  <span className="font-semibold">Username</span>
+                  <p>neo</p>
+                </div>
+
+                <div>
+                  <span className="font-semibold">Email</span>
+                  <p>neo@system.local</p>
+                </div>
+
+                <div>
+                  <span className="font-semibold">Role</span>
+                  <p>SYSTEM</p>
+                </div>
+
+                <div>
+                  <span className="font-semibold">Status</span>
+                  <p>Official</p>
+                </div>
+              </div>
+
+              <div>
+                <h4 className="mb-2 font-semibold">Neo provides</h4>
+
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  <li>🚀 Project Templates</li>
+                  <li>📦 Workspace Templates</li>
+                  <li>📄 Schema Templates</li>
+                  <li>🧩 Official Components</li>
+                  <li>📚 Documentation</li>
+                  <li>🤖 AI Prompts</li>
+                </ul>
+              </div>
+
+              <div className="rounded-lg bg-muted p-4 text-sm">
+                <p className="font-semibold">Favorite Quotes</p>
+
+                <ul className="mt-2 space-y-1 italic text-muted-foreground">
+                  <li>"I know templates."</li>
+                  <li>"Welcome to the real project."</li>
+                  <li>"Every great project starts somewhere."</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
         <p>
           TanStack Table est une bibliothèque de table avancée pour React. Elle
           fournit une architecture headless permettant de construire des tables

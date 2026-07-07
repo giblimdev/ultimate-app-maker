@@ -15,6 +15,7 @@ import GraphiqueChart from "../r-d/devHelp/ChartSample";
 import ChartSample from "../r-d/devHelp/ChartSample";
 import Visual from "./visual";
 import CommandPalette from "./CommandPalette";
+import DesignSample from "./DesingSample";
 
 function pages() {
   return (
@@ -25,6 +26,7 @@ function pages() {
         <Up2Date />
         <GraphiqueChart />
         <ChartSample />
+        <DesignSample />
       </div>
       <Link href="/dev/r-d/devHelp">Dev Help </Link>
     </>
