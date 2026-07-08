@@ -1,4 +1,5 @@
-//@/// app/workspaces/[workspaceId]/teams/page.tsx
+//@/app/workspaces/[workspaceId]/teams/page.tsx
+// app/workspaces/[workspaceId]/teams/page.tsx
 
 /*
  path: "app/workspaces/[workspaceId]/teams/page.tsx",

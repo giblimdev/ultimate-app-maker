@@ -20,27 +20,16 @@ path: "components/crud/ViewSelector.tsx",
   
 
 */
-// components/crud/ViewSelector.tsx
-
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { LayoutGrid, List, Kanban } from "lucide-react";
+import { LayoutGrid, List, Kanban, GitBranch } from "lucide-react"; // <-- ajout
 
-export type ViewType = "table" | "card" | "kanban";
+export type ViewType = "table" | "card" | "kanban" | "tree"; // <-- ajout
 
 interface ViewSelectorProps {
-  /** Vue actuellement sélectionnée */
   value: ViewType;
-  /** Callback déclenché lors du changement de vue */
   onChange: (value: ViewType) => void;
 }
 
-/**
- * Sélecteur de vue (ToggleGroup) pour basculer entre les modes d'affichage :
- * - Tableau (LayoutGrid)
- * - Cartes (List)
- * - Kanban (Kanban)
- * Utilisé par CrudToolbar pour changer la présentation des données.
- */
 export function ViewSelector({ value, onChange }: ViewSelectorProps) {
   return (
     <ToggleGroup
@@ -59,6 +48,9 @@ export function ViewSelector({ value, onChange }: ViewSelectorProps) {
       </ToggleGroupItem>
       <ToggleGroupItem value="kanban" aria-label="Vue kanban">
         <Kanban className="h-4 w-4" />
+      </ToggleGroupItem>
+      <ToggleGroupItem value="tree" aria-label="Vue arborescence">
+        <GitBranch className="h-4 w-4" />
       </ToggleGroupItem>
     </ToggleGroup>
   );

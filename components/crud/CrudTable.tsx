@@ -1,49 +1,3 @@
-//
-
-/*
-path: "components/crud/CrudTable.tsx",
-    displayOrder: 21,
-    role: "Tableau CRUD générique avec réorganisation optionnelle",
-    responsibilities: [
-      "Afficher DataTable avec les colonnes reçues",
-      "Gérer loading / empty states",
-      "Injecter dynamiquement la colonne actions via CrudActions (edit/delete/open)",
-      "Si onReorder est fourni : envelopper les lignes dans DndContext + SortableContext (dnd-kit)",
-      "Sur onDragEnd : calculer le nouvel ordre avec arrayMove et appeler onReorder(newData)",
-    ],
-    fonctionnement:
-      "Wrapper de DataTable. Le DnD est conditionnel : si `onReorder` n'est pas fourni, CrudTable rend une table statique sans DndContext (comportement inchangé pour les modules sans réorganisation). Si `onReorder` est fourni, CrudTable gère lui-même DndContext/SortableContext/useSensor et appelle onReorder à chaque drop. `rowKey` est toujours obligatoire (que onReorder soit fourni ou non), pour garder une signature stable et éviter une branche conditionnelle sur sa présence. La colonne contenant DragHandle doit être définie par les columns reçues (ex: WorkspaceColumns) — CrudTable ne l'injecte pas, il fournit seulement le contexte DnD.",
-    useby: ["features/workspace/components/WorkspacePage.tsx"],
-    props: [
-      "data: Workspace[]",
-      "columns: ColumnDef<Workspace>[]",
-      "loading: boolean",
-      "rowKey: string  // toujours obligatoire, ex: 'id'",
-      "onEdit: (row: Workspace) => void",
-      "onDelete: (row: Workspace) => void",
-      "onOpen?: (row: Workspace) => void  // optionnel, ",
-      "onReorder?: (newData: Workspace[]) => void  // optionnel : active le DnD si fourni",
-    ],
-    imports: [
-      "DataTable",
-      "CrudActions",
-      "CrudEmpty",
-      "CrudLoading",
-      "DndContext (dnd-kit)",
-      "SortableContext (dnd-kit)",
-      "useSensor, useSensors, PointerSensor (dnd-kit)",
-      "arrayMove (dnd-kit/sortable)",
-    ],
-    exports: [""],
-
-    sideEffects: [],
-    status: "a_creer",
-    note: "la logique DnD est désormais entièrement portée par CrudTable.",
-    type: "generic",
-  },
-
-*/
-
 // components/crud/CrudTable.tsx
 
 import { useMemo, useState } from "react";
@@ -68,6 +22,10 @@ import { DataTable } from "@/components/table/DataTable";
 import { CrudActions } from "@/components/crud/CrudActions";
 import { CrudLoading } from "@/components/crud/CrudLoading";
 import { CrudEmpty } from "@/components/crud/CrudEmpty";
+import { TreeView } from "@/components/crud/TreeView";
+import { CardGrid } from "@/components/crud/CardGrid";
+import { KanbanBoard } from "@/components/crud/KanbanBoard";
+import type { ViewType } from "@/components/crud/ViewSelector";
 
 interface CrudTableProps<TData> {
   /** Données à afficher */
@@ -84,19 +42,23 @@ interface CrudTableProps<TData> {
   onDelete: (row: TData) => void;
   /** Callback pour l'ouverture (optionnel) */
   onOpen?: (row: TData) => void;
-  /** Callback pour la réorganisation (optionnel) – active le DnD */
+  /** Callback pour la réorganisation (optionnel) – active le DnD pour la vue 'table' */
   onReorder?: (newData: TData[]) => void;
   /** Callback pour déplacer l'élément vers le haut (optionnel) */
   onMoveUp?: (row: TData) => void;
   /** Callback pour déplacer l'élément vers le bas (optionnel) */
   onMoveDown?: (row: TData) => void;
+  /** Vue à afficher : 'table' (par défaut), 'card', 'kanban', 'tree' */
+  view?: ViewType;
 }
 
 /**
- * Tableau CRUD générique avec réorganisation optionnelle.
- * - Ajoute automatiquement une colonne d'actions (CrudActions) à la fin.
+ * Tableau CRUD générique avec réorganisation optionnelle (DnD) et vues alternatives.
+ * - Vue 'table' : DataTable avec colonne d'actions injectée et DnD si onReorder est fourni.
+ * - Vue 'card' : affichage en cartes (CardGrid).
+ * - Vue 'kanban' : affichage en colonnes (KanbanBoard).
+ * - Vue 'tree' : affichage hiérarchique (TreeView).
  * - Gère les états de chargement (CrudLoading) et vide (CrudEmpty).
- * - Si onReorder est fourni, active le drag & drop (dnd-kit).
  */
 export function CrudTable<TData extends Record<string, any>>({
   data,
@@ -109,6 +71,7 @@ export function CrudTable<TData extends Record<string, any>>({
   onReorder,
   onMoveUp,
   onMoveDown,
+  view = "table",
 }: CrudTableProps<TData>) {
   // État local pour les données (nécessaire pour le DnD optimiste)
   const [localData, setLocalData] = useState(data);
@@ -118,17 +81,17 @@ export function CrudTable<TData extends Record<string, any>>({
     setLocalData(data);
   }, [data]);
 
-  // Capteurs pour dnd-kit
+  // Capteurs pour dnd-kit (utilisés uniquement en vue 'table' avec DnD)
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 5 }, // Évite le déclenchement accidentel
+      activationConstraint: { distance: 5 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
   );
 
-  // Ajouter la colonne d'actions à la fin des colonnes
+  // Ajouter la colonne d'actions à la fin des colonnes (uniquement pour la vue 'table')
   const tableColumns = useMemo(() => {
     const actionColumn: ColumnDef<TData> = {
       id: "actions",
@@ -147,7 +110,7 @@ export function CrudTable<TData extends Record<string, any>>({
     return [...columns, actionColumn];
   }, [columns, onEdit, onDelete, onOpen, onMoveUp, onMoveDown]);
 
-  // Gestionnaire de fin de drag
+  // Gestionnaire de fin de drag (pour la vue 'table' avec DnD)
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -163,9 +126,28 @@ export function CrudTable<TData extends Record<string, any>>({
     }
   };
 
-  // Rendu du tableau avec ou sans DnD
-  const renderTable = () => {
-    // Si reorder est activé, on enveloppe dans DndContext
+  // Fonction de rendu selon la vue
+  const renderContent = () => {
+    // Vue arborescence
+    if (view === "tree") {
+      return <TreeView data={localData} rowKey={rowKey as string} />;
+    }
+
+    // Vue cartes
+    if (view === "card") {
+      return <CardGrid data={localData} />;
+    }
+
+    // Vue kanban
+    if (view === "kanban") {
+      // Par défaut, on regroupe par rapport à la colonne 'status' si elle existe
+      // On pourrait passer une prop groupBy, mais pour l'exemple on utilise 'status'
+      const groupByKey = "status" as keyof TData;
+      return <KanbanBoard data={localData} groupBy={groupByKey as string} />;
+    }
+
+    // Vue tableau (par défaut)
+    // Si onReorder est fourni, on active le DnD
     if (onReorder) {
       return (
         <DndContext
@@ -186,7 +168,8 @@ export function CrudTable<TData extends Record<string, any>>({
         </DndContext>
       );
     }
-    // Sinon tableau statique
+
+    // Tableau statique (sans DnD)
     return (
       <DataTable data={localData} columns={tableColumns} loading={loading} />
     );
@@ -201,5 +184,5 @@ export function CrudTable<TData extends Record<string, any>>({
     return <CrudEmpty />;
   }
 
-  return renderTable();
+  return renderContent();
 }

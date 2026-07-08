@@ -51,10 +51,13 @@ export default async function ProjectsPage({ params }: ProjectsPageProps) {
 
   // Rendu du composant client avec les données SSR et les identifiants
   return (
-    <ProjectPage
-      initialProjects={projects}
-      teamId={teamId}
-      workspaceId={workspaceId}
-    />
+    <div>
+      <p>[teamId]/projects/page.tsx</p>
+      <ProjectPage
+        initialProjects={projects}
+        teamId={teamId}
+        workspaceId={workspaceId}
+      />
+    </div>
   );
 }

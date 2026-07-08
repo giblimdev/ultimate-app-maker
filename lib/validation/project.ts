@@ -87,11 +87,40 @@ export const CreateProjectSchema = z.object({
     .max(500, "La description ne peut pas dépasser 500 caractères")
     .optional()
     .or(z.literal("")),
-  status: ProjectStatusEnum, // pas de .default() pour que le type soit exact
-  isActive: z.boolean(), // pas de .default() pour que le type soit exact
+  status: ProjectStatusEnum,
+  isActive: z.boolean(),
 });
 
 export type CreateProjectInput = z.infer<typeof CreateProjectSchema>;
 
 export const UpdateProjectSchema = CreateProjectSchema.partial();
 export type UpdateProjectInput = z.infer<typeof UpdateProjectSchema>;
+/*
+model Project {
+  id           String        @id @default(cuid())
+  name         String
+  displayOrder Int           @default(0)
+  description  String?
+  slug         String
+  status       ProjectStatus @default(DRAFT)
+  teamId       String
+  creatorId    String
+  isActive     Boolean       @default(true)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  team        Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  creator     User        @relation(fields: [creatorId], references: [id])
+  schemas     Schema[]
+  epics       Epic[]
+  personas    Persona[]
+  userStories UserStory[]
+  features    Feature[]
+  artefacts   Artefact[]
+  sprints     Sprint[]
+
+  @@unique([teamId, slug])
+  @@index([teamId])
+  @@index([status])
+}
+*/
