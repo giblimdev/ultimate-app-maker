@@ -55,26 +55,26 @@ import type { Project } from "@/features/project/project.types";
 import type { ViewType } from "@/components/crud/ViewSelector";
 
 interface ProjectPageProps {
-  /** Données initiales (SSR) */
   initialProjects: Project[];
-  /** ID de l'équipe parente */
   teamId: string;
-  /** ID du workspace parent (pour revalidation) */
   workspaceId: string;
-  /** Nom de l'équipe (optionnel, pour l'en‑tête) */
   teamName?: string;
 }
 
-/**
- * Conteneur principal de la gestion des projets d'une équipe.
- * Orchestre l'affichage, les dialogues, et la persistance.
- */
 export default function ProjectPage({
   initialProjects,
   teamId,
   workspaceId,
   teamName,
 }: ProjectPageProps) {
+  // 🔥 LOG des props reçues
+  console.log("[ProjectPage] Props reçues :", {
+    initialProjectsLength: initialProjects.length,
+    teamId,
+    workspaceId,
+    teamName,
+  });
+
   const router = useRouter();
   const {
     projects,
@@ -85,12 +85,10 @@ export default function ProjectPage({
     moveDown,
   } = useProjectStore();
 
-  // États locaux pour la recherche et la vue
   const [searchValue, setSearchValue] = useState("");
   const [view, setView] = useState<ViewType>("table");
   const [isLoading, setIsLoading] = useState(false);
 
-  // État pour le dialogue de création / édition
   const [dialogState, setDialogState] = useState<{
     mode: "create" | "edit";
     open: boolean;
@@ -101,7 +99,6 @@ export default function ProjectPage({
     project: null,
   });
 
-  // État pour le dialogue de suppression
   const [deleteDialogState, setDeleteDialogState] = useState<{
     open: boolean;
     project: Project | null;
@@ -110,31 +107,42 @@ export default function ProjectPage({
     project: null,
   });
 
-  // Hydrater le store avec les données SSR
   useEffect(() => {
+    console.log(
+      "[ProjectPage] Hydratation du store avec",
+      initialProjects.length,
+      "projets",
+    );
     setInitialData(initialProjects);
   }, [initialProjects, setInitialData]);
 
-  // Rafraîchissement via router.refresh()
   const handleRefresh = () => {
+    console.log("[ProjectPage] Rafraîchissement");
     router.refresh();
   };
 
-  // Handlers des dialogues
   const handleCreate = () => {
+    console.log(
+      "[ProjectPage] handleCreate - workspaceId:",
+      workspaceId,
+      "teamId:",
+      teamId,
+    );
     setDialogState({ mode: "create", open: true, project: null });
   };
 
   const handleEdit = (project: Project) => {
+    console.log("[ProjectPage] handleEdit - projectId:", project.id);
     setDialogState({ mode: "edit", open: true, project });
   };
 
   const handleDelete = (project: Project) => {
+    console.log("[ProjectPage] handleDelete - projectId:", project.id);
     setDeleteDialogState({ open: true, project });
   };
 
-  // Persistance du réordre (DnD)
   const handleReorder = async (newData: Project[]) => {
+    console.log("[ProjectPage] handleReorder - nb projets:", newData.length);
     applyReorder(newData);
     setIsLoading(true);
     try {
@@ -155,8 +163,8 @@ export default function ProjectPage({
     }
   };
 
-  // Mouvement par flèches (haut)
   const handleMoveUp = async (project: Project) => {
+    console.log("[ProjectPage] handleMoveUp - projectId:", project.id);
     const newOrder = moveUp(project.id);
     if (!newOrder) return;
     setIsLoading(true);
@@ -175,8 +183,8 @@ export default function ProjectPage({
     }
   };
 
-  // Mouvement par flèches (bas)
   const handleMoveDown = async (project: Project) => {
+    console.log("[ProjectPage] handleMoveDown - projectId:", project.id);
     const newOrder = moveDown(project.id);
     if (!newOrder) return;
     setIsLoading(true);
@@ -195,17 +203,23 @@ export default function ProjectPage({
     }
   };
 
-  // Filtrage des données selon la recherche (côté client)
   const filteredProjects = projects.filter((p) =>
     p.name.toLowerCase().includes(searchValue.toLowerCase()),
   );
 
+  // 🔥 LOG pour vérifier que les colonnes reçoivent les IDs
+  const columns = getProjectColumns({ workspaceId, teamId });
+  console.log(
+    "[ProjectPage] Colonnes générées avec workspaceId:",
+    workspaceId,
+    "teamId:",
+    teamId,
+  );
+
   return (
     <div className="space-y-6">
-      {/* En‑tête */}
       <ProjectHeader count={projects.length} teamName={teamName} />
 
-      {/* Barre d'outils */}
       <CrudToolbar
         searchValue={searchValue}
         onSearch={setSearchValue}
@@ -215,10 +229,9 @@ export default function ProjectPage({
         onRefresh={handleRefresh}
       />
 
-      {/* Tableau */}
       <CrudTable
         data={filteredProjects}
-        columns={getProjectColumns()}
+        columns={columns}
         loading={isLoading}
         rowKey="id"
         onEdit={handleEdit}
@@ -226,9 +239,9 @@ export default function ProjectPage({
         onReorder={handleReorder}
         onMoveUp={handleMoveUp}
         onMoveDown={handleMoveDown}
+        view={view}
       />
 
-      {/* Dialogue de création / édition */}
       <ProjectDialog
         mode={dialogState.mode}
         open={dialogState.open}
@@ -239,7 +252,6 @@ export default function ProjectPage({
         onSuccess={handleRefresh}
       />
 
-      {/* Dialogue de suppression */}
       <ProjectDeleteDialog
         open={deleteDialogState.open}
         onOpenChange={(open) =>

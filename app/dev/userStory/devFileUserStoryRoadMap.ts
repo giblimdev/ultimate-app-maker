@@ -1,69 +1,124 @@
 //@/app/dev/userStory/
 
 /*
+Phase 1 : Fondation (Types & Utils)À faire en premier.Ordre
+Fichier
+Raison
+1
+features/user-story/user-story.types.ts
+Types de base (DTO, FormValues, etc.)
+2
+lib/validation/user-story.ts
+Schémas Zod (utilisé partout)
+3
+features/user-story/user-story.mapper.ts
+Mapper (toDto, toForm, fromForm)
+4
+features/user-story/user-story.constants.ts
+Constantes
 
-📋 Ordre de développement – Module Epic
-✅ Phase 1 – Fondations (indépendantes)
-Étape	Fichier	Dépendances
-1	features/epic/epic.types.ts	Aucune
-2	lib/validation/epic.ts	epic.types.ts
-3	features/epic/epic.constants.ts	epic.types.ts
-4	features/epic/epic.mapper.ts	epic.types.ts, slugify.ts
-✅ Phase 2 – Accès aux données (Prisma)
-Étape	Fichier	Dépendances
-5	features/epic/data/queries.ts	prisma.ts, epic.types.ts
-6	features/epic/data/mutations.ts	prisma.ts, epic.types.ts
-✅ Phase 3 – Server Actions
-Étape	Fichier	Dépendances
-7	actions/epic/getEpics.ts	queries.ts, mapper.ts, auth.ts
-8	actions/epic/createEpic.ts	mutations.ts, validation/epic.ts, mapper.ts
-9	actions/epic/updateEpic.ts	mutations.ts, validation/epic.ts
-10	actions/epic/deleteEpic.ts	mutations.ts
-11	actions/epic/reorderEpics.ts	mutations.ts
-✅ Phase 4 – Store Zustand
-Étape	Fichier	Dépendances
-12	stores/epicStore.ts	epic.types.ts
-✅ Phase 5 – Composants UI
-Étape	Fichier	Dépendances
-13	features/epic/components/EpicForm.tsx	types.ts, validation/epic.ts, constants.ts
-14	features/epic/components/EpicDialog.tsx	EpicForm.tsx, createEpicAction, updateEpicAction, mapper.ts
-15	features/epic/components/EpicDeleteDialog.tsx	ConfirmDialog.tsx, deleteEpicAction
-16	features/epic/components/EpicColumns.tsx	types.ts, constants.ts, DragHandle.tsx
-17	features/epic/components/EpicHeader.tsx	types.ts
-✅ Phase 6 – Orchestrateur et Page SSR
-Étape	Fichier	Dépendances
-18	features/epic/components/EpicPage.tsx	Store, Header, Columns, Dialog, DeleteDialog, CrudToolbar, CrudTable, reorderEpicsAction
-19	app/workspaces/[workspaceId]/teams/[teamId]/projects/[projectId]/epics/page.tsx	getEpicsAction, EpicPage.tsx
-🧠 Résumé des dépendances clés
-text
-types.ts
-   ↓
-validation.ts → constants.ts → mapper.ts
-   ↓                      ↓
-queries.ts        mutations.ts
-   ↓                      ↓
-getEpics.ts    create/update/delete/reorder
-   ↓                      ↓
-epicStore.ts ←────────────────┘
-   ↓
-EpicForm → EpicDialog → EpicDeleteDialog
-   ↓
-EpicColumns → EpicHeader → EpicPage → page.tsx
-✅ Conseils de développement
-Ne sautez pas d’étape : chaque fichier sert de base au suivant.
+Phase 2 : Data Layer (Base de données)Ordre
+Fichier
+Raison
 
-Testez après chaque phase :
 
-Phase 1 : vérifiez les types et les schémas.
+5
+features/user-story/data/queries.ts
+Requêtes de lecture Prisma
+6
+features/user-story/data/mutations.ts
+Mutations Prisma (create, update, delete, reorder)
 
-Phase 2 : testez les requêtes Prisma avec une base de test.
+Phase 3 : Server ActionsOrdre
+Fichier
+Raison
 
-Phase 3 : testez les actions via des appels fetch simulés.
 
-Phase 4 : testez le store avec des données mockées.
 
-Phase 5 : testez les composants UI en isolation.
+7
+actions/user-story/getUserStories.ts
+Get de base (utilisé dans la page principale)
+8
+actions/user-story/getEpicUserStories.ts
+Variante par epic
 
-Phase 6 : testez la page complète en navigation.
+
+
+9
+actions/user-story/createUserStory.ts
+Création
+10
+actions/user-story/updateUserStory.ts
+Modification
+
+
+
+
+
+11
+actions/user-story/deleteUserStory.ts
+Suppression
+12
+actions/user-story/reorderUserStories.ts
+Réordonnancement
+
+Phase 4 : State ManagementOrdre
+Fichier
+Raison
+13
+stores/userStoryStore.ts
+Zustand store (dépend des actions)
+
+
+
+
+
+Phase 5 : Composants UI (du plus petit au plus grand)Ordre
+Fichier
+Raison
+14
+features/user-story/components/UserStoryColumns.tsx
+Colonnes du tableau
+15
+features/user-story/components/UserStoryForm.tsx
+Formulaire
+
+
+
+
+
+
+
+
+
+16
+features/user-story/components/UserStoryHeader.tsx
+En-tête simple
+
+
+17
+features/user-story/components/UserStoryDeleteDialog.tsx
+Dialogue suppression
+
+
+18
+features/user-story/components/UserStoryDialog.tsx
+Dialogue create/edit
+19
+features/user-story/components/UserStoryPage.tsx
+Page principale (orchestrateur)
+
+Phase 6 : Pages Next.js (SSR)Ordre
+Fichier
+Raison
+20
+app/workspaces/[workspaceId]/teams/[teamId]/projects/[projectId]/user-stories/page.tsx
+Page principale
+21
+app/workspaces/[workspaceId]/teams/[teamId]/projects/[projectId]/epics/[epicId]/user-stories/page.tsx
+Page par epic (optionnelle)
+22
+app/workspaces/[workspaceId]/teams/[teamId]/projects/[projectId]/user-stories/[userStoryId]/page.tsx
+
 
 */

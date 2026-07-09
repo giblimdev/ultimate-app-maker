@@ -593,17 +593,18 @@ model Artefact {
 // ============================================================
 
 model File {
-  id          String     @id @default(cuid())
-  name        String
-  description String?
-  slug        String
-  path        String
-  fileStatu   FileStatus
-  artefactId  String
-  creatorId   String
-  isActive    Boolean    @default(true)
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  id           String     @id @default(cuid())
+  name         String
+  displayOrder Int        @default(0)
+  description  String?
+  slug         String
+  path         String
+  fileStatu    FileStatus
+  artefactId   String
+  creatorId    String
+  isActive     Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
 
   artefact Artefact @relation(fields: [artefactId], references: [id], onDelete: Cascade)
   creator  User     @relation(fields: [creatorId], references: [id])

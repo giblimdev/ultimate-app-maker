@@ -48,5 +48,10 @@ export default async function TeamsPage({ params }: TeamsPageProps) {
   const teams = await getTeams(workspaceId);
 
   // Rendu du composant client avec les données SSR
-  return <TeamPage initialTeams={teams} workspaceId={workspaceId} />;
+  return (
+    <div>
+      <h1>Team Management</h1>
+      <TeamPage initialTeams={teams} workspaceId={workspaceId} />
+    </div>
+  );
 }

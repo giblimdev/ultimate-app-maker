@@ -25,21 +25,37 @@
     type: "component",
 */
 // features/project/components/ProjectColumns.tsx
+// features/project/components/ProjectColumns.tsx
+// features/project/components/ProjectColumns.tsx
 
 import { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
 import { fr } from "date-fns/locale";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { DragHandle } from "@/components/crud/DragHandle";
 import { PROJECT_STATUS_COLORS } from "@/features/project/project.constants";
 import type { Project } from "@/features/project/project.types";
 
-/**
- * Définition des colonnes du tableau des projets.
- * Fonction pure, sans callback, car les actions (edit/delete/reorder) sont gérées par CrudTable.
- * @returns {ColumnDef<Project>[]} Colonnes pour le tableau
- */
-export function getProjectColumns(): ColumnDef<Project>[] {
+interface GetProjectColumnsOptions {
+  workspaceId?: string;
+  teamId?: string;
+}
+
+export function getProjectColumns(
+  options?: GetProjectColumnsOptions,
+): ColumnDef<Project>[] {
+  const { workspaceId, teamId } = options || {};
+
+  // 🔥 LOG pour voir ce qui est reçu
+  console.log("[getProjectColumns] options reçues :", options);
+  console.log(
+    "[getProjectColumns] workspaceId:",
+    workspaceId,
+    "teamId:",
+    teamId,
+  );
+
   const statusLabels: Record<string, string> = {
     DRAFT: "Brouillon",
     IN_PROGRESS: "En cours",
@@ -48,7 +64,6 @@ export function getProjectColumns(): ColumnDef<Project>[] {
   };
 
   return [
-    // Colonne de réorganisation (drag handle)
     {
       id: "drag",
       header: "",
@@ -56,15 +71,28 @@ export function getProjectColumns(): ColumnDef<Project>[] {
       size: 40,
       enableSorting: false,
     },
-    // Nom
     {
       accessorKey: "name",
       header: "Nom",
-      cell: ({ row }) => (
-        <span className="font-medium">{row.original.name}</span>
-      ),
+      cell: ({ row }) => {
+        const project = row.original;
+
+        // 🔥 Si les IDs sont présents, on affiche un lien
+        if (workspaceId && teamId) {
+          return (
+            <Link
+              href={`/workspaces/${workspaceId}/teams/${teamId}/projects/${project.id}`}
+              className="hover:underline font-medium"
+            >
+              {project.name}
+            </Link>
+          );
+        }
+
+        // Sinon, simple texte
+        return <span className="font-medium">{project.name}</span>;
+      },
     },
-    // Slug
     {
       accessorKey: "slug",
       header: "Slug",
@@ -74,7 +102,6 @@ export function getProjectColumns(): ColumnDef<Project>[] {
         </span>
       ),
     },
-    // Statut (badge)
     {
       accessorKey: "status",
       header: "Statut",
@@ -86,7 +113,6 @@ export function getProjectColumns(): ColumnDef<Project>[] {
         );
       },
     },
-    // Date de création
     {
       accessorKey: "createdAt",
       header: "Créé le",

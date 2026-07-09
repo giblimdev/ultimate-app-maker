@@ -28,11 +28,11 @@ import { getPersonas } from "@/actions/persona/getPersonas";
 import PersonaPage from "@/components/persona/PersonaPage";
 
 interface PageProps {
-  params: {
+  params: Promise<{
     workspaceId: string;
     teamId: string;
     projectId: string;
-  };
+  }>;
 }
 
 /**
@@ -41,7 +41,7 @@ interface PageProps {
  * et passe les données et paramètres à PersonaPage (composant client).
  */
 export default async function Page({ params }: PageProps) {
-  const { workspaceId, teamId, projectId } = params;
+  const { workspaceId, teamId, projectId } = await params;
 
   // Charger les données initiales
   const initialPersonas = await getPersonas(projectId);
