@@ -110,6 +110,19 @@ export default function Home() {
           style={{ animationDelay: "2s" }}
         />
       </div>
+      <section>
+        un utilisateur un ou des works space un workspace a des equipes une
+        equipe a des projets un projet a des personna et des Epics un epic ades
+        user stories une Us a des taches sprint architecture Communication DEV
+        (devtools : aide memoire, liens&commende)
+      </section>
+      <section>WorkSpace Team Project DEV</section>
+      <section>
+        model organization id type // workspace | team | displayOrder name slug
+        description createdAt updatedAt isActive creator member[] ProjectItem[]
+        model ProjectItem id type //projet | epipc | persona | userStory | task
+        displayOrder name slug description createdAt updatedAt isActive creator
+      </section>
       <Header />
 
       <div className="relative z-10">

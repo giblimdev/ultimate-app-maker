@@ -69,7 +69,7 @@ export function getUserStoryColumns(
         if (workspaceId && teamId && projectId) {
           return (
             <Link
-              href={`/workspaces/${workspaceId}/teams/${teamId}/projects/${projectId}/user-stories/${userStory.id}`}
+              href={`/workspaces/${workspaceId}/teams/${teamId}/projects/${projectId}/userStories/${userStory.id}`}
               className="hover:underline"
             >
               {content}

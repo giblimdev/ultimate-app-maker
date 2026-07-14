@@ -87,7 +87,7 @@ actions/deleteTask.ts
 
 actions/reorderTasks.ts
 
-stores/taskStore.ts
+stores/taskStore.ts 
 
 components/TaskHeader.tsx
 

@@ -1,6 +1,5 @@
 import { getEpicUserStories } from "@/actions/userStory/getEpicUserStories";
 import { getEpicById } from "@/features/epic/data/queries";
-import { epicMapper } from "@/features/epic/epic.mapper";
 import UserStoryPage from "@/components/userStory/UserStoryPage";
 
 interface EpicUserStoriesPageProps {
