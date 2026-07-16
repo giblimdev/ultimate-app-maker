@@ -217,18 +217,35 @@ model GalleryItem {
 //////     WorkSpace - Brands - Teams     /////
 ///////////////////////////////////////////////
 model Team {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?
-  workspaceId String? // si vous utilisez Workspace
-  creatorId   String
-  isActive    Boolean  @default(true)
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id           String   @id @default(cuid())
+  displayOrder Int      @default(0)
+  teamType     Teamtype
+  name         String
+  slug         String   @unique
+  description  String?
+  creatorId    String
+  parentId     String? // Optionnel : l'équipe racine n'a pas de parent
 
-  creator  User      @relation(fields: [creatorId], references: [id])
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  creator  User   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  parent   Team?  @relation("TeamHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Team[] @relation("TeamHierarchy") // Équipes filles
+
   projects Project[]
+
+  @@index([parentId])
+  @@index([creatorId])
+}
+
+enum Teamtype {
+  WORKSPACE
+  ORGANIZATION
+  TEAMORGANIC
+  TEAMFuNCTIONAL
 }
 
 ////////////////////////////////
@@ -250,6 +267,8 @@ model Project {
   team       Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
   creator    User        @relation(fields: [creatorId], references: [id])
   itemsScrum ItemScrum[] // tous les items du projet
+
+  projectItemStacks ProjectItemStack[]
 }
 
 model ItemScrum {
@@ -276,8 +295,9 @@ model ItemScrum {
   parent   ItemScrum?  @relation("ItemHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
   children ItemScrum[] @relation("ItemHierarchy")
 
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  creator User    @relation(fields: [creatorId], references: [id])
+  project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creator          User              @relation(fields: [creatorId], references: [id])
+  projectItemFiles ProjectItemFile[]
 
   @@unique([projectId, slug]) // slug unique par projet
   @@index([projectId])
@@ -291,32 +311,85 @@ enum ItemType {
   TASK
 }
 
-// model ProjectItemStack { 
-// id
-// name
-// cmd
-// userCase
-// itemFiles ItemFile
-//
-//}
+model ProjectItemStack {
+  id       String  @id @default(cuid())
+  name     String
+  cmd      String? // Commande d'installation ou d'exécution (ex: "npm install")
+  userCase String? // Description de l'utilité de cette stack
 
-// model ProjectItemFile { 
-// id
-// type //FILE | FOLDER
-// categoryFile // Page, Component, Action, Hook, Store, 
-// nineType // Ts, TSX,....
-// package String // definie a quelle ntité appartient le fichier. similaire a useBy
-// parent id
-// description  String?
-// displayOrder Int       @default(0)
-// path
-// role         String?
-//  functioning  String?
-//  imports      String[]  @default([])
-//  exports      String[]  @default([])
-//  props        Json?     // pour les artefacts
-//  usedBy       String[]  @default([])
-//  notes        String?
-//}
+  // Relations
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
-// model pour regrouper les element de presentation du projet. 
+  itemFiles ProjectItemFile[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+//////////////////////
+///// ------ Files ----- /////
+//////////////////////////////
+
+enum FileType {
+  FILE
+  FOLDER
+}
+
+enum FileCategory {
+  PAGE
+  COMPONENT
+  ACTION
+  HOOK
+  STORE
+  UTIL
+  SERVICE
+  STYLE
+  CONFIG
+  OTHER
+}
+
+// -------------------- Modèles Artefacts --------------------
+
+model ProjectItemFile {
+  id           String        @id @default(cuid())
+  name         String // Nom du fichier ou dossier (ex: "useCart.ts")
+  type         FileType //  FILE | FOLDER
+  categoryFile FileCategory?
+  fileType     String? // ex: "TS", "TSX", "JS", "CSS" (nineType dans ton brouillon)
+  package      String? // définir à quelle entité appartient le fichier (similaire a useBy)
+  path         String // Chemin complet (ex: "src/features/cart/")
+
+  description  String?
+  displayOrder Int     @default(0)
+  role         String?
+  functioning  String?
+
+  imports String[] @default([])
+  exports String[] @default([])
+  props   Json? // Pour les artefactes (props des composants, args des hooks)
+  usedBy  String[] @default([]) // Liste des IDs ou chemins qui utilisent ce fichier
+  notes   String?
+
+  // Hiérarchie (Dossiers / Fichiers)
+  parentId String?
+  parent   ProjectItemFile?  @relation("FileHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children ProjectItemFile[] @relation("FileHierarchy")
+
+  // Lien à la Stack technique
+  stackId String?
+  stack   ProjectItemStack? @relation(fields: [stackId], references: [id], onDelete: SetNull)
+
+  // Lien optionnel à une tâche Scrum (ItemScrum)
+  itemScrumId String?
+  itemScrum   ItemScrum? @relation(fields: [itemScrumId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([stackId])
+  @@index([itemScrumId])
+  @@index([parentId])
+}

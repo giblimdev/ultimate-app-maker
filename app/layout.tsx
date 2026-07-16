@@ -75,7 +75,7 @@ export default function RootLayout({
         geist.variable,
       )}
     >
-      <body className="min-h-full flex flex-col bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
+      <body className="  bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900">
         {children}
         {/* Toaster Sonner avec thème sombre */}
         <Toaster

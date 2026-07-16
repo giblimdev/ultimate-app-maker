@@ -1,4 +1,4 @@
-//layout/NavData.ts
+//layout/header/MainNavData.ts
 
 ///type : page
 /*role : Configuration des données de navigation principale */
@@ -111,7 +111,7 @@ export const mainNav: NavItem[] = [
       {
         id: "workspace-home",
         label: "Tous les Workspaces",
-        href: "/workspaces",
+        href: "/workSpace",
         icon: Grid3x3,
         badgeColor: "bg-purple-500",
       },
@@ -138,9 +138,6 @@ export const mainNav: NavItem[] = [
       },
     ],
   },
-  // ============================================
-  // 2bis. Team
-  // ============================================
 
   // ============================================
   // 3. PROJET
@@ -150,41 +147,34 @@ export const mainNav: NavItem[] = [
     label: "Projets",
     icon: FolderOpen,
     children: [
+      // 3.1 Idéation
       {
-        id: "project",
-        label: "Projets",
-        icon: Lightbulb,
-        children: [
-          // PREMIER LIEN : Page d'entrée de l'Idéation
-          {
-            id: "project-ideation-home",
-            label: "DEVtools",
-            href: "/dev/tools",
-            icon: Grid3x3,
-            badgeColor: "bg-yellow-500",
-          },
-          {
-            id: "project-ideation-vision",
-            label: "Vision Board",
-            href: "/project/ideation/vision",
-            icon: Target,
-            badgeColor: "bg-yellow-500",
-          },
-          {
-            id: "project-ideation-persona",
-            label: "Personas",
-            href: "/project/ideation/personas",
-            icon: Users,
-            badgeColor: "bg-pink-500",
-          },
-          {
-            id: "project-ideation-epic",
-            label: "Epics",
-            href: "/project/ideation/epics",
-            icon: Flag,
-            badgeColor: "bg-orange-500",
-          },
-        ],
+        id: "project-home",
+        label: "Tous les Ptojets",
+        href: "/project",
+        icon: Grid3x3,
+        badgeColor: "bg-yellow-500",
+      },
+      {
+        id: "project-ideation-vision",
+        label: "Vision Board",
+        href: "/project/ideation/vision",
+        icon: Target,
+        badgeColor: "bg-yellow-500",
+      },
+      {
+        id: "project-ideation-persona",
+        label: "Personas",
+        href: "/project/ideation/personas",
+        icon: Users,
+        badgeColor: "bg-pink-500",
+      },
+      {
+        id: "project-ideation-epic",
+        label: "Epics",
+        href: "/project/ideation/epics",
+        icon: Flag,
+        badgeColor: "bg-orange-500",
       },
       // 3.2 Spécifications
       {
