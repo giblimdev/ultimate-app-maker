@@ -1,3 +1,4 @@
+//@/features/persona/components/persona-view.tsx.
 "use client";
 
 import { useState, useEffect } from "react";
@@ -11,48 +12,49 @@ import {
 import {
   SortableContext,
   verticalListSortingStrategy,
-  arrayMove,
 } from "@dnd-kit/sortable";
 import { LayoutGrid, List, Plus } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  useProjectStore,
-  ProjectItem,
-} from "@/features/project/hooks/use-project-store";
-import { ProjectCard } from "./project-card";
-import { ProjectListItem } from "./project-list-item";
-import { ProjectForm } from "./project-form";
 
-interface ProjectViewProps {
-  initialProjects: ProjectItem[];
-  availableTeams: { id: string; name: string }[];
+// On importe les composants et le type depuis les bons fichiers
+import { PersonaCard } from "./persona-card";
+import { PersonaListItem } from "./persona-list-item";
+import { PersonaForm } from "./persona-form";
+import { deletePersona } from "../actions/persona-actions";
+import { usePersonaStore, PersonaItem } from "../hooks/use-persona-store"; // <-- Import du store et du type
+
+interface PersonaViewProps {
+  projectId: string;
+  initialPersonas: PersonaItem[];
 }
 
-export function ProjectView({
-  initialProjects,
-  availableTeams,
-}: ProjectViewProps) {
+export function PersonaView({ projectId, initialPersonas }: PersonaViewProps) {
   const [viewMode, setViewMode] = useState<"card" | "list">("card");
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingProject, setEditingProject] = useState<ProjectItem | null>(
+  const [editingPersona, setEditingPersona] = useState<PersonaItem | null>(
     null,
   );
 
-  const projects = useProjectStore((state) => state.projects);
-  const setProjects = useProjectStore((state) => state.setProjects);
-  const reorder = useProjectStore((state) => state.reorderProjects);
+  // Utilisation du store Zustand
+  const personas = usePersonaStore((state) => state.personas);
+  const setPersonas = usePersonaStore((state) => state.setPersonas);
+  const reorder = usePersonaStore((state) => state.reorderPersonas);
+  const removePersona = usePersonaStore((state) => state.removePersona);
+  const addPersona = usePersonaStore((state) => state.addPersona);
+  const updatePersonaStore = usePersonaStore((state) => state.updatePersona);
 
   // Initialiser le store au montage
   useEffect(() => {
-    setProjects(initialProjects);
-  }, [initialProjects, setProjects]);
+    setPersonas(initialPersonas);
+  }, [initialPersonas, setPersonas]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 }, // Évite le drag au simple clic
+      activationConstraint: { distance: 8 },
     }),
   );
 
+  // Le DnD devient ultra simple grâce au store
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (over && active.id !== over.id) {
@@ -60,14 +62,37 @@ export function ProjectView({
     }
   };
 
-  const handleEdit = (project: ProjectItem) => {
-    setEditingProject(project);
+  const handleEdit = (persona: PersonaItem) => {
+    setEditingPersona(persona);
     setIsFormOpen(true);
   };
 
+  const handleDelete = async (id: string) => {
+    if (!confirm("Voulez-vous vraiment supprimer ce persona ?")) return;
+
+    // Mise à jour immédiate du store (Optimistic UI)
+    removePersona(id);
+
+    try {
+      await deletePersona({ id });
+    } catch (error) {
+      console.error(error);
+    }
+  };
+
   const handleCloseForm = () => {
-    setEditingProject(null);
+    setEditingPersona(null);
     setIsFormOpen(false);
+  };
+
+  const handlePersonaCreated = (newPersona: any) => {
+    addPersona(newPersona);
+    handleCloseForm();
+  };
+
+  const handlePersonaUpdated = (updatedPersona: any) => {
+    updatePersonaStore(updatedPersona.id, updatedPersona);
+    handleCloseForm();
   };
 
   return (
@@ -93,33 +118,35 @@ export function ProjectView({
           onClick={() => setIsFormOpen(true)}
           className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 hover:bg-primary/90 transition-colors"
         >
-          <Plus className="w-4 h-4" /> Nouveau Projet
+          <Plus className="w-4 h-4" /> Nouveau Persona
         </button>
       </div>
 
       {/* Conteneur DnD */}
       <DndContext sensors={sensors} onDragEnd={handleDragEnd}>
         <SortableContext
-          items={projects.map((p) => p.id)}
+          items={personas.map((p) => p.id)}
           strategy={verticalListSortingStrategy}
         >
           {viewMode === "card" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {projects.map((project) => (
-                <ProjectCard
-                  key={project.id}
-                  project={project}
+              {personas.map((persona) => (
+                <PersonaCard
+                  key={persona.id}
+                  persona={persona}
                   onEdit={handleEdit}
+                  onDelete={handleDelete}
                 />
               ))}
             </div>
           ) : (
             <div className="bg-background border border-border rounded-lg overflow-hidden flex flex-col">
-              {projects.map((project) => (
-                <ProjectListItem
-                  key={project.id}
-                  project={project}
+              {personas.map((persona) => (
+                <PersonaListItem
+                  key={persona.id}
+                  persona={persona}
                   onEdit={handleEdit}
+                  onDelete={handleDelete}
                 />
               ))}
             </div>
@@ -145,10 +172,12 @@ export function ProjectView({
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
               className="relative w-full max-w-md bg-background h-full shadow-xl overflow-y-auto p-6 border-l border-border"
             >
-              <ProjectForm
-                project={editingProject}
-                availableTeams={availableTeams}
+              <PersonaForm
+                projectId={projectId}
+                persona={editingPersona}
                 onClose={handleCloseForm}
+                onPersonaCreated={handlePersonaCreated}
+                onPersonaUpdated={handlePersonaUpdated}
               />
             </motion.div>
           </div>

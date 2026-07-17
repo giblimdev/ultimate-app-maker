@@ -405,7 +405,6 @@ model ProjectItemFile {
   fileType     String? // ex: "TS", "TSX", "JS", "CSS" (nineType dans ton brouillon)
   package      String? // définir à quelle entité appartient le fichier (similaire a useBy)
   path         String // Chemin complet (ex: "src/features/cart/")
-  script       String?
   description  String?
   displayOrder Int           @default(0)
   role         String?
@@ -434,7 +433,7 @@ model ProjectItemFile {
 
   creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
 
-  isActive                Boolean                  @default(true)
+  isActive                String?
   createdAt               DateTime                 @default(now())
   updatedAt               DateTime                 @updatedAt
   projectItemFileContents ProjectItemFileContent[]

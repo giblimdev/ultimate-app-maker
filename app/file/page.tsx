@@ -83,3 +83,55 @@ export default async function FilesPage() {
     </main>
   );
 }
+/*
+
+model ProjectItemFile {
+  id           String        @id @default(cuid())
+  name         String // Nom du fichier ou dossier (ex: "useCart.ts")
+  type         FileType //  FILE | FOLDER
+  categoryFile FileCategory?
+  fileType     String? // ex: "TS", "TSX", "JS", "CSS" (nineType dans ton brouillon)
+  package      String? // définir à quelle entité appartient le fichier (similaire a useBy)
+  path         String // Chemin complet (ex: "src/features/cart/")
+  script       String?
+  description  String?
+  displayOrder Int           @default(0)
+  role         String?
+  functioning  String?
+
+  imports String[] @default([])
+  exports String[] @default([])
+  props   Json? // Pour les artefactes (props des composants, args des hooks)
+  usedBy  String[] @default([]) // Liste des IDs ou chemins qui utilisent ce fichier
+  notes   String?
+
+  // Hiérarchie (Dossiers / Fichiers)
+  parentId String?
+  parent   ProjectItemFile?  @relation("FileHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children ProjectItemFile[] @relation("FileHierarchy")
+
+  // Lien à la Stack technique
+  stackId String?
+  stack   ProjectItemStack? @relation(fields: [stackId], references: [id], onDelete: SetNull)
+
+  // Lien optionnel à une tâche Scrum (ItemScrum)
+  itemScrumId String?
+  itemScrum   ItemScrum? @relation(fields: [itemScrumId], references: [id], onDelete: SetNull)
+
+  creatorId String
+
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  isActive                Boolean                  @default(true)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  projectItemFileContents ProjectItemFileContent[]
+
+  @@index([stackId])
+  @@index([itemScrumId])
+  @@index([parentId])
+}
+
+
+
+*/

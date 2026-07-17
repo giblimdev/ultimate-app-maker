@@ -1,18 +1,31 @@
-// app/not-found.tsx
+//@/app/not-found.tsx
 
+/*
+  path :         /app/not-found.tsx
+  description :  Page d'erreur 404 globale affichée lorsqu'une route ou un fichier demandé est introuvable.
+  role :         Composant UI (Page Next.js). Affiche un message d'erreur 404 centré sur l'écran et propose un bouton redirigeant l'utilisateur vers la page d'accueil.
+  functioning :  Rendu automatiquement par le routeur Next.js (App Router) lorsqu'une URL ne correspond à aucun fichier de page valide. Utilise un simple lien (`<Link>`) stylisé en bouton pour le retour à l'accueil.
 
-///type : page
-/*role :  */              
-/*fonctionnement : */ 
-//imports [] 
-//exports [] 
-//useby []
-//noteIA merci de ne pas supprimer les commentaires ci-dessus, ils sont utilisés par l'IA pour comprendre le contexte du fichier et générer du code pertinent. 
+  imports :
+  - import Link from 'next/link'
+  - import { Button } from '@/components/ui/button'
+  
+  exports : 
+  - export default function NotFound()
+  
+  props  : 
+  - Aucune (Page racine d'erreur)
+  
+  usedBy :  
+  - Next.js routing system (catch-all 404)
+  
+  notes :   
+  - Affiche systematiquement //@/[path]
+  - Affiche et met à jour la description lors de la creation / modification du fichier
+*/
 
-
-
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
@@ -26,5 +39,5 @@ export default function NotFound() {
         <Link href="/">Retour à l'accueil</Link>
       </Button>
     </div>
-  )
+  );
 }

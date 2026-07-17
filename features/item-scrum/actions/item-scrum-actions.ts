@@ -1,3 +1,37 @@
+//@/features/item-scrum/actions/item-scrum-actions.ts
+
+/*
+  path :         /features/item-scrum/actions/item-scrum-actions.ts
+  description :  Logique serveur (Server Actions) pour le CRUD complet des items Scrum (Epics, User Stories, Tasks).
+  role :         Fichier d'actions sécurisées (next-safe-action). Valide les données entrantes avec Zod, vérifie l'authentification de l'utilisateur, et interagit avec Prisma pour maintenir la base de données et la hiérarchie Scrum.
+  functioning :  Chaque action est un endpoint typé. `createItemScrum` et `updateItemScrum` gèrent les formulaires classiques. `updateItemStatus` est optimisé pour le Kanban (changement de colonne). `updateItemParent` gère le Drag & Drop hiérarchique et modifie automatiquement le `type` de l'item (ex: s'il n'a plus de parent, il devient EPIC). `bulkCreateItems` permet d'importer une arborescence JSON complète de manière récursive.
+package : item-srum
+  imports :
+  - import { createSafeActionClient } from "next-safe-action";
+  - import { z } from "zod";
+  - import prisma from "@/lib/prisma";
+  - import { getConnectedUser } from "@/utils/GetConnectedUser";
+  
+  exports : 
+  - export const createItemScrum
+  - export const updateItemStatus
+  - export const updateItemParent
+  - export const updateItemScrum
+  - export const deleteItemScrum
+  - export const bulkCreateItems
+  
+  props  : 
+  - Aucune (Fichier de fonctions serveur, les paramètres sont passés via les schémas Zod `parsedInput`).
+  
+  usedBy :  
+  - features/item-scrum/components/item-form.tsx (Création et édition classique)
+  - features/item-scrum/components/item-scrum-manager.tsx (Gestion du DnD hiérarchique et suppression)
+  - features/item-scrum/components/scrum-board.tsx (Mise à jour du statut Kanban)
+  
+  notes :   
+  - La suppression (`deleteItemScrum`) met à jour les enfants directs (parentId = null) et les transforme en EPIC pour éviter de perdre la trace des tâches orphelines.
+  - L'import JSON (`bulkCreateItems`) génère un slug aléatoire avec un suffixe (ex: `-a1b2c`) pour éviter les collisions de contraintes d'unicité en base de données.
+*/
 "use server";
 
 import { createSafeActionClient } from "next-safe-action";

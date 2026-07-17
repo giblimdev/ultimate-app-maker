@@ -1,28 +1,35 @@
 //@/app/page.tsx
 
 /*
-// type : page
-// role : Page d'accueil du Dashboard - Présentation des fonctionnalités de gestion de projet
-// fonctionnement : Affiche les sections hero, features, organisation et CTA avec design Glassmorphism
-// imports : [next/image, next/link, components/ui/*, lucide-react, components/layout/header/Header]
-// exports : [Home - page principale du dashboard]
-// useby : [Layout principal]
-// noteIA : merci de ne pas supprimer les commentaires ci-dessus, ils sont utilisés par l'IA pour comprendre le contexte du fichier et générer du code pertinent.
+affiche systematiquement //@/[path]
+affiche et met à jour la description loes de la creation / modification du fichier
+
 */
-
 /*
+  path :         /app/page.tsx
+  description :  Page d'accueil (Landing Page) de l'application Ultimate App Maker.
+  role :         Composant UI (Client Component). Présente l'application, ses fonctionnalités (Workflow, Cas d'usage par rôle) et redirige vers le Dashboard ou la Documentation.
+  functioning :  Utilise Framer Motion pour des animations fluides au scroll (Timeline et Tabs). Un composant interne `UseCasesTabs` gère un système d'onglets interactifs pour présenter le produit selon le rôle de l'utilisateur (PO, Dev, Designer).
 
-Ce qu'il faut construire :
-
-La feature Gallery :
-Intégration de uploadthing (déjà dans tes devDependencies) pour uploader des images.
-src/features/gallery/components/gallery-grid.tsx : Affichage des GalleryItem avec la librairie framer-motion pour un layout élégant.
-Liaison de la galerie à une Team ou un User (userId dans ton schéma).
-
-
-
-
-
+  imports :
+  - import { useState } from "react";
+  - import Link from "next/link";
+  - import { motion, AnimatePresence } from "framer-motion";
+  - import { Users, FolderKanban, ListTree, Code2, ShieldCheck, Layers, ArrowRight, BookOpen, Building2, GitBranch, Palette, CheckCircle2, ClipboardList } from "lucide-react";
+  - import Header from "@/components/layout/header/Header";
+  
+  exports : 
+  - export default function Home()
+  
+  props  : 
+  - Aucune (Page racine)
+  
+  usedBy :  
+  - Routage Next.js (App Router)
+  
+  notes :   
+  - Le composant `UseCasesTabs` est défini dans le même fichier pour simplifier la lecture de la landing page.
+  - Les données de la timeline (`workflowSteps`) sont statiques et définies en bas du fichier.
 */
 
 "use client";

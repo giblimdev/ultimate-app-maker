@@ -1,40 +1,79 @@
+//@/features/persona/components/persona-form.tsx
+
+/*
+    path :         /features/persona/components/persona-form.tsx
+  description :  Formulaire de création et d'édition d'un Persona (utilisateur cible d'un projet).
+  role :         Composant UI (Client Component). Gère la saisie du rôle, du statut actif, et l'ajout dynamique des besoins sous forme de tags.
+  functioning :  Utilise react-hook-form et zod pour la validation. Détermine son mode (Création vs Édition) via la prop "persona". Appelle les Server Actions (createPersona/updatePersona) et notifie le parent via les callbacks onPersonaCreated/onPersonaUpdated. Gère l'ajout de besoins via un état local "besoinInput".
+
+  imports :
+  - import { useState } from "react";
+  - import { useForm } from "react-hook-form";
+  - import { zodResolver } from "@hookform/resolvers/zod";
+  - import { z } from "zod";
+  - import { X, Loader2, Plus } from "lucide-react";
+  - import { createPersona, updatePersona } from "../actions/persona-actions";
+  - import { PersonaItem } from "../hooks/use-persona-store";
+  
+  exports : 
+  - export function PersonaForm({ projectId, persona, onClose, onPersonaCreated, onPersonaUpdated }: PersonaFormProps)
+  
+  props  : 
+  - projectId: string (ID du projet auquel lier le persona)
+  - persona: PersonaItem | null (Si fourni, passe en mode édition)
+  - onClose: () => void (Fonction pour fermer le modal/SlideOver)
+  - onPersonaCreated: (newPersona: any) => void (Callback après création réussie)
+  - onPersonaUpdated: (updatedPersona: any) => void (Callback après mise à jour réussie)
+  
+  usedBy :  
+  - features/persona/components/persona-view.tsx (Affiché à l'intérieur du panneau latéral SlideOver)
+  
+  notes :   
+  - La validation Zod n'utilise pas `.default()` pour éviter un mismatch de type avec `zodResolver`. Les valeurs par défaut sont gérées directement dans le `defaultValues` de `useForm`.
+  - L'ajout de besoins se fait en appuyant sur "Entrée" ou en cliquant sur "Ajouter".
+
+ 
+
+*/
+
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { X } from "lucide-react";
-import { useProjectStore } from "../hooks/use-project-store";
-import { createProject, updateProject } from "../actions/project-actions";
-import { ProjectItem } from "../hooks/use-project-store";
+import { X, Loader2, Plus } from "lucide-react";
+import { createPersona, updatePersona } from "../actions/persona-actions";
+import { PersonaItem } from "../hooks/use-persona-store";
 
-const projectSchema = z.object({
-  name: z.string().min(1, "Le nom est requis"),
-  description: z.string().optional(),
-  teamId: z.string().min(1, "La team est requise"),
-  status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]),
-  slug: z.string().optional(),
+// Correction : On enlève les .default() qui créent le mismatch de type
+const personaSchema = z.object({
+  role: z.string().min(1, "Le rôle est requis"),
+  besoins: z.array(z.string()),
+  isActive: z.boolean(),
 });
 
-type ProjectFormValues = z.infer<typeof projectSchema>;
+type PersonaFormValues = z.infer<typeof personaSchema>;
 
-interface ProjectFormProps {
-  project: ProjectItem | null;
-  availableTeams: { id: string; name: string }[];
+interface PersonaFormProps {
+  projectId: string;
+  persona: PersonaItem | null;
   onClose: () => void;
+  onPersonaCreated: (newPersona: any) => void;
+  onPersonaUpdated: (updatedPersona: any) => void;
 }
 
-export function ProjectForm({
-  project,
-  availableTeams,
+export function PersonaForm({
+  projectId,
+  persona,
   onClose,
-}: ProjectFormProps) {
+  onPersonaCreated,
+  onPersonaUpdated,
+}: PersonaFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const addProject = useProjectStore((state) => state.addProject);
-  const updateProjectStore = useProjectStore((state) => state.updateProject);
+  const [besoinInput, setBesoinInput] = useState("");
 
-  const isEditMode = !!project;
+  const isEditMode = !!persona;
 
   const {
     register,
@@ -42,47 +81,53 @@ export function ProjectForm({
     watch,
     setValue,
     formState: { errors },
-  } = useForm<ProjectFormValues>({
-    resolver: zodResolver(projectSchema),
+  } = useForm<PersonaFormValues>({
+    resolver: zodResolver(personaSchema),
     defaultValues: {
-      name: project?.name || "",
-      description: project?.description || "",
-      teamId: project?.teamId || "",
-      status: project?.status || "DRAFT",
-      slug: project?.slug || "",
+      role: persona?.role || "",
+      besoins: persona?.besoins || [],
+      isActive: persona?.isActive ?? true,
     },
   });
 
-  const nameValue = watch("name");
+  const currentBesoins = watch("besoins") || [];
 
-  // Auto-génération du slug à partir du nom (seulement si l'utilisateur n'a pas tapé de slug manuellement)
-  useEffect(() => {
-    if (!isEditMode) {
-      const generatedSlug = nameValue
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/(^-|-$)/g, "");
-      setValue("slug", generatedSlug);
+  // Gestion de l'ajout de besoins (tableau de strings)
+  const handleAddBesoin = () => {
+    if (besoinInput.trim()) {
+      setValue("besoins", [...currentBesoins, besoinInput.trim()]);
+      setBesoinInput("");
     }
-  }, [nameValue, isEditMode, setValue]);
+  };
 
-  const onSubmit = async (data: ProjectFormValues) => {
+  const handleRemoveBesoin = (index: number) => {
+    const newBesoins = currentBesoins.filter((_, i) => i !== index);
+    setValue("besoins", newBesoins);
+  };
+
+  const onSubmit = async (data: PersonaFormValues) => {
     setIsSubmitting(true);
     try {
-      if (isEditMode && project) {
-        // Mise à jour
-        const res = await updateProject({ id: project.id, ...data });
+      if (isEditMode && persona) {
+        const res = await updatePersona({
+          id: persona.id,
+          role: data.role,
+          besoins: data.besoins,
+          isActive: data.isActive,
+        });
         if (res?.data?.success) {
-          updateProjectStore(project.id, res.data.project as any);
+          onPersonaUpdated(res.data.persona);
           onClose();
         }
       } else {
-        // Création
-        const res = await createProject(data);
+        const res = await createPersona({
+          role: data.role,
+          besoins: data.besoins,
+          projectId: projectId,
+          isActive: data.isActive,
+        });
         if (res?.data?.success) {
-          addProject(res.data.project as any);
+          onPersonaCreated(res.data.persona);
           onClose();
         }
       }
@@ -97,7 +142,7 @@ export function ProjectForm({
     <div className="flex flex-col h-full">
       <div className="flex justify-between items-center mb-6 pb-4 border-b border-border">
         <h2 className="text-xl font-bold">
-          {isEditMode ? "Modifier le projet" : "Nouveau projet"}
+          {isEditMode ? "Modifier le persona" : "Nouveau persona"}
         </h2>
         <button
           onClick={onClose}
@@ -108,74 +153,84 @@ export function ProjectForm({
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex-1 space-y-4">
-        {/* Nom */}
+        {/* Rôle */}
         <div>
           <label className="block text-sm font-medium mb-1">
-            Nom du projet *
+            Rôle du Persona *
           </label>
           <input
-            {...register("name")}
+            {...register("role")}
             type="text"
             className="w-full px-3 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:outline-none"
-            placeholder="Ex: Refonte E-commerce"
+            placeholder="Ex: Admin, Visiteur, Modérateur..."
           />
-          {errors.name && (
-            <p className="text-red-500 text-xs mt-1">{errors.name.message}</p>
+          {errors.role && (
+            <p className="text-red-500 text-xs mt-1">{errors.role.message}</p>
           )}
         </div>
 
-        {/* Slug (Optionnel) */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Slug</label>
+        {/* Statut Actif */}
+        <div className="flex items-center gap-3 pt-2">
           <input
-            {...register("slug")}
-            type="text"
-            className="w-full px-3 py-2 border border-border rounded-md bg-muted/50 text-muted-foreground focus:ring-2 focus:ring-primary focus:outline-none font-mono text-sm"
-            placeholder="refonte-e-commerce"
+            type="checkbox"
+            id="isActive"
+            {...register("isActive")}
+            className="w-4 h-4 rounded border-gray-300 text-primary focus:ring-primary"
           />
+          <label
+            htmlFor="isActive"
+            className="text-sm font-medium cursor-pointer"
+          >
+            Persona actif dans ce projet
+          </label>
         </div>
 
-        {/* Team */}
+        {/* Besoins (Array) */}
         <div>
-          <label className="block text-sm font-medium mb-1">Team *</label>
-          <select
-            {...register("teamId")}
-            className="w-full px-3 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:outline-none"
-          >
-            <option value="">Sélectionner une team</option>
-            {availableTeams.map((team) => (
-              <option key={team.id} value={team.id}>
-                {team.name}
-              </option>
-            ))}
-          </select>
-          {errors.teamId && (
-            <p className="text-red-500 text-xs mt-1">{errors.teamId.message}</p>
+          <label className="block text-sm font-medium mb-1">Besoins</label>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={besoinInput}
+              onChange={(e) => setBesoinInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  handleAddBesoin();
+                }
+              }}
+              className="flex-1 px-3 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:outline-none"
+              placeholder="Ex: Doit pouvoir exporter des données"
+            />
+            <button
+              type="button"
+              onClick={handleAddBesoin}
+              className="px-4 py-2 border border-border rounded-md text-sm font-medium hover:bg-muted transition-colors flex items-center gap-1"
+            >
+              <Plus className="w-4 h-4" /> Ajouter
+            </button>
+          </div>
+
+          {/* Affichage des tags de besoins */}
+          {currentBesoins.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-3">
+              {currentBesoins.map((besoin, index) => (
+                <span
+                  key={index}
+                  className="flex items-center gap-1.5 bg-primary/10 text-primary text-xs px-2.5 py-1 rounded-full"
+                >
+                  {besoin}
+                  <button
+                    type="button"
+                    onClick={() => handleRemoveBesoin(index)}
+                    className="hover:text-red-600 transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
           )}
-        </div>
-
-        {/* Statut */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Statut</label>
-          <select
-            {...register("status")}
-            className="w-full px-3 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:outline-none"
-          >
-            <option value="DRAFT">Brouillon (DRAFT)</option>
-            <option value="ACTIVE">Actif (ACTIVE)</option>
-            <option value="ARCHIVED">Archivé (ARCHIVED)</option>
-          </select>
-        </div>
-
-        {/* Description */}
-        <div>
-          <label className="block text-sm font-medium mb-1">Description</label>
-          <textarea
-            {...register("description")}
-            rows={4}
-            className="w-full px-3 py-2 border border-border rounded-md bg-background focus:ring-2 focus:ring-primary focus:outline-none"
-            placeholder="Description courte du projet..."
-          />
         </div>
 
         {/* Boutons d'action */}
@@ -190,8 +245,9 @@ export function ProjectForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+            className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center gap-2"
           >
+            {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
             {isSubmitting
               ? "Enregistrement..."
               : isEditMode

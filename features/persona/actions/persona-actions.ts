@@ -1,3 +1,10 @@
+//@/src/features/persona/actions/persona-actions.ts
+
+/*
+
+
+*/
+
 "use server";
 
 import { createSafeActionClient } from "next-safe-action";
@@ -5,48 +12,32 @@ import { z } from "zod";
 import prisma from "@/lib/prisma";
 import { getConnectedUser } from "@/utils/GetConnectedUser";
 
-// 1. Initialisation du client Safe Action
 const actionClient = createSafeActionClient();
-
-// 2. Helper pour générer un slug (si non fourni par le front)
-const generateSlug = (text: string) =>
-  text
-    .toString()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^\w-]+/g, "");
 
 // ==========================================
 // SCHÉMAS DE VALIDATION ZOD
 // ==========================================
 
-const createProjectSchema = z.object({
-  name: z.string().min(1, "Le nom est requis"),
-  description: z.string().optional().nullable(),
-  teamId: z.string().min(1, "La team est requise"),
-  status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).optional().default("DRAFT"),
-  slug: z.string().optional(), // Sera généré si vide
+const createPersonaSchema = z.object({
+  role: z.string().min(1, "Le rôle est requis"),
+  besoins: z.array(z.string()).optional().default([]), // Tableau de besoins
+  projectId: z.string().min(1, "Le projet est requis"),
+  isActive: z.boolean().optional().default(true),
 });
 
-const updateProjectSchema = z.object({
+const updatePersonaSchema = z.object({
   id: z.string().min(1),
-  name: z.string().min(1).optional(),
-  description: z.string().optional().nullable(),
-  teamId: z.string().min(1).optional(),
-  status: z.enum(["DRAFT", "ACTIVE", "ARCHIVED"]).optional(),
+  role: z.string().min(1).optional(),
+  besoins: z.array(z.string()).optional(),
   isActive: z.boolean().optional(),
   displayOrder: z.number().optional(),
 });
 
-const deleteProjectSchema = z.object({
+const deletePersonaSchema = z.object({
   id: z.string().min(1),
 });
 
-// Schéma pour le Drag & Drop (réordonnancement)
-const reorderProjectsSchema = z.object({
+const reorderPersonasSchema = z.object({
   items: z.array(
     z.object({
       id: z.string(),
@@ -59,40 +50,35 @@ const reorderProjectsSchema = z.object({
 // ACTIONS
 // ==========================================
 
-export const createProject = actionClient
-  .schema(createProjectSchema)
+export const createPersona = actionClient
+  .schema(createPersonaSchema)
   .action(async ({ parsedInput }) => {
     try {
       const user = await getConnectedUser();
       if (!user) {
-        throw new Error("Vous devez être connecté pour créer un projet.");
+        throw new Error("Vous devez être connecté pour créer un persona.");
       }
 
-      const slug = parsedInput.slug
-        ? generateSlug(parsedInput.slug)
-        : generateSlug(parsedInput.name);
-
-      const project = await prisma.project.create({
+      const persona = await prisma.persona.create({
         data: {
-          name: parsedInput.name,
-          description: parsedInput.description,
-          teamId: parsedInput.teamId,
-          creatorId: user.id, // Lié à l'utilisateur connecté (Requis par le schéma)
-          status: parsedInput.status,
-          slug: slug,
-          displayOrder: 0, // Par défaut, sera mis à jour par le DnD
+          role: parsedInput.role,
+          besoins: parsedInput.besoins,
+          projectId: parsedInput.projectId,
+          creatorId: user.id, // Assignation automatique du créateur
+          isActive: parsedInput.isActive,
+          displayOrder: 0, // Par défaut, sera mis à jour par le DnD si tu l'implémentes
         },
       });
 
-      return { success: true, project };
+      return { success: true, persona };
     } catch (error) {
-      console.error("Erreur lors de la création du projet:", error);
-      return { success: false, error: "Impossible de créer le projet." };
+      console.error("Erreur lors de la création du persona:", error);
+      return { success: false, error: "Impossible de créer le persona." };
     }
   });
 
-export const updateProject = actionClient
-  .schema(updateProjectSchema)
+export const updatePersona = actionClient
+  .schema(updatePersonaSchema)
   .action(async ({ parsedInput }) => {
     try {
       const user = await getConnectedUser();
@@ -102,27 +88,26 @@ export const updateProject = actionClient
 
       const { id, ...data } = parsedInput;
 
-      const updatedProject = await prisma.project.update({
+      const updatedPersona = await prisma.persona.update({
         where: { id },
         data: {
+          // On ne met à jour que les champs fournis
           ...data,
-          // On régénère le slug si le nom change et que le slug n'est pas explicitement fourni
-          slug: data.name ? generateSlug(data.name) : undefined,
         },
       });
 
-      return { success: true, project: updatedProject };
+      return { success: true, persona: updatedPersona };
     } catch (error) {
-      console.error("Erreur lors de la mise à jour:", error);
+      console.error("Erreur lors de la mise à jour du persona:", error);
       return {
         success: false,
-        error: "Impossible de mettre à jour le projet.",
+        error: "Impossible de mettre à jour le persona.",
       };
     }
   });
 
-export const deleteProject = actionClient
-  .schema(deleteProjectSchema)
+export const deletePersona = actionClient
+  .schema(deletePersonaSchema)
   .action(async ({ parsedInput }) => {
     try {
       const user = await getConnectedUser();
@@ -130,20 +115,20 @@ export const deleteProject = actionClient
         throw new Error("Non autorisé.");
       }
 
-      await prisma.project.delete({
+      await prisma.persona.delete({
         where: { id: parsedInput.id },
       });
 
       return { success: true };
     } catch (error) {
-      console.error("Erreur lors de la suppression:", error);
-      return { success: false, error: "Impossible de supprimer le projet." };
+      console.error("Erreur lors de la suppression du persona:", error);
+      return { success: false, error: "Impossible de supprimer le persona." };
     }
   });
 
 // Action spécifique pour le Drag & Drop (mise à jour de l'ordre)
-export const reorderProjects = actionClient
-  .schema(reorderProjectsSchema)
+export const reorderPersonas = actionClient
+  .schema(reorderPersonasSchema)
   .action(async ({ parsedInput }) => {
     try {
       const user = await getConnectedUser();
@@ -151,9 +136,8 @@ export const reorderProjects = actionClient
         throw new Error("Non autorisé.");
       }
 
-      // Utilisation d'une transaction Prisma pour mettre à jour tous les ordres rapidement
       const updatePromises = parsedInput.items.map((item) =>
-        prisma.project.update({
+        prisma.persona.update({
           where: { id: item.id },
           data: { displayOrder: item.displayOrder },
         }),
@@ -163,10 +147,10 @@ export const reorderProjects = actionClient
 
       return { success: true };
     } catch (error) {
-      console.error("Erreur lors de la réorganisation:", error);
+      console.error("Erreur lors de la réorganisation des personas:", error);
       return {
         success: false,
-        error: "Impossible de réorganiser les projets.",
+        error: "Impossible de réorganiser les personas.",
       };
     }
   });

@@ -1,0 +1,715 @@
+Épic 1 – Authentification & Gestion des Utilisateurs
+Fichier : /auth/signin/page.tsx
+
+text
+//@/auth/signin/page.tsx
+/*
+  path :         /auth/signin/page.tsx
+  description :  Page de connexion utilisateur (sign in).
+  role :         Page Serveur (Server Component affichant un formulaire client).
+  functioning :  Affiche le composant SignInForm. Récupère les paramètres d’URL (callbackUrl, error) pour le retour après connexion. Utilise le hook useSearchParams côté client. Intègre better-auth pour l’authentification.
+  package :      auth
+  imports :
+  - SignInForm (composant client)
+  - useSearchParams (next/navigation)
+  - Link (next/link)
+  exports :
+  - default SignInPage (React Server Component)
+  props :
+  - Aucune (page Next.js App Router sans props)
+  usedBy :
+  - Navigation publique, lien /auth/signin
+  - Redirection depuis middleware en cas de non-authentification
+  notes :
+  - Le formulaire communique avec l’API better-auth.
+  - Gestion des erreurs affichée via le callback error.
+*/
+Fichier : /auth/register/page.tsx
+
+text
+//@/auth/register/page.tsx
+/*
+  path :         /auth/register/page.tsx
+  description :  Page d’inscription (création de compte).
+  role :         Page Serveur avec composant client intégré.
+  functioning :  Formulaire d’inscription utilisant react-hook-form et zod pour la validation. Envoi vers l’action better-auth createAccount. Redirection après succès.
+  package :      auth
+  imports :
+  - RegisterForm (composant client)
+  - Link
+  exports :
+  - default RegisterPage
+  props :        Aucune
+  usedBy :
+  - Navigation publique /auth/register
+  notes :
+  - Validation : email unique, mot de passe complexe.
+  - Affichage toast (sonner) pour les erreurs réseau.
+*/
+Fichier : /components/auth/SignInForm.tsx
+
+text
+//@/components/auth/SignInForm.tsx
+/*
+  path :         /components/auth/SignInForm.tsx
+  description :  Formulaire de connexion (email + mot de passe).
+  role :         Composant UI Client.
+  functioning :  Utilise react-hook-form, validation zod. Appelle l’action serveur signInAction ou l’API better-auth. Affiche un lien “Mot de passe oublié” et “Créer un compte”. Utilise shadcn/ui Button, Input, Label.
+  package :      auth
+  imports :
+  - react-hook-form (useForm)
+  - zod / @hookform/resolvers
+  - signInAction (server action)
+  - { Button, Input, Label } from shadcn/ui
+  - sonner (toast)
+  exports :
+  - SignInForm (default)
+  props :
+  - callbackUrl?: string (URL de redirection après connexion)
+  usedBy :
+  - /auth/signin/page.tsx
+  notes :
+  - État loading, désactivation du bouton pendant la soumission.
+  - Responsive : max-w-md, centré.
+*/
+Fichier : /components/auth/RegisterForm.tsx
+
+text
+//@/components/auth/RegisterForm.tsx
+/*
+  path :         /components/auth/RegisterForm.tsx
+  description :  Formulaire d’inscription (nom, email, mot de passe).
+  role :         Composant UI Client.
+  functioning :  Similaire à SignInForm, mais envoie vers registerAction (better-auth). Validation supplémentaire (confirmation mot de passe). Gestion d’erreur (email déjà utilisé).
+  package :      auth
+  imports :
+  - useForm, zodResolver
+  - registerAction
+  - shadcn/ui Input, Button
+  - sonner
+  exports :
+  - RegisterForm (default)
+  props :        Aucune
+  usedBy :
+  - /auth/register/page.tsx
+  notes :
+  - Champ “name” obligatoire.
+  - Affichage d’une case à cocher “J’accepte les conditions” (optionnel).
+*/
+Fichier : /features/display-user/display-user.tsx
+
+text
+//@/features/display-user/display-user.tsx
+/*
+  path :         /features/display-user/display-user.tsx
+  description :  Affichage conditionnel du bouton de connexion ou avatar utilisateur dans la barre de navigation.
+  role :         Composant UI Client.
+  functioning :  Lit la session utilisateur via le hook useSession de better-auth. Si connecté, affiche un avatar (image + menu déroulant) ; sinon, un bouton “Connexion”. Le menu propose “Profil”, “Déconnexion”. Utilise DropdownMenu de shadcn/ui.
+  package :      user
+  imports :
+  - useSession (better-auth/client)
+  - Avatar, DropdownMenu (shadcn/ui)
+  - LogoutButton (composant)
+  - Link
+  exports :
+  - DisplayUser (default)
+  props :        Aucune
+  usedBy :
+  - Layout principal (app/layout.tsx), barre de navigation
+  notes :
+  - Gestion du chargement de la session.
+  - Responsive : masque le texte sur mobile, garde l’avatar.
+*/
+Fichier : /app/user/profile/page.tsx
+
+text
+//@/app/user/profile/page.tsx
+/*
+  path :         /app/user/profile/page.tsx
+  description :  Page d’édition du profil utilisateur.
+  role :         Page Protégée (Server Component, wrapper client).
+  functioning :  Vérifie l’authentification via middleware. Charge le profil depuis la DB (User + UserProfile). Affiche un formulaire pré-rempli (nom, bio, location, site web, image). La sauvegarde déclenche une server action updateProfile. Upload d’image via UploadThing.
+  package :      user
+  imports :
+  - auth() (better-auth server)
+  - ProfileForm (composant client)
+  - db (Prisma)
+  exports :
+  - default ProfilePage
+  props :        Aucune
+  usedBy :
+  - Navigation /user/profile
+  notes :
+  - Protégé par middleware.
+  - UploadThing : endpoint "profileImage".
+*/
+Fichier : /features/user/profile-form.tsx
+
+text
+//@/features/user/profile-form.tsx
+/*
+  path :         /features/user/profile-form.tsx
+  description :  Formulaire d’édition du profil (nom, bio, image).
+  role :         Composant Client.
+  functioning :  Utilise react-hook-form, valeurs initiales passées en props. Gère l’upload d’image via UploadThing (useUploadThing). Appelle updateProfile server action. Feedback par toast.
+  package :      user
+  imports :
+  - useForm
+  - UploadButton (uploadthing/react)
+  - updateProfile (server action)
+  - Avatar preview
+  - shadcn/ui (Input, Textarea, Button, Label)
+  exports :
+  - ProfileForm (default)
+  props :
+  - user: { id: string; name?: string | null; image?: string | null; profile?: { bio?: string; location?: string; website?: string } | null }
+  usedBy :
+  - /app/user/profile/page.tsx
+  notes :
+  - Validation des URLs (website).
+  - Optimistic UI : mise à jour locale avant revalidation (useRouter().refresh()).
+*/
+Épic 2 – Workspaces & Organisations (Team)
+Fichier : /features/team/actions/team-actions.ts
+
+text
+//@/features/team/actions/team-actions.ts
+/*
+  path :         /features/team/actions/team-actions.ts
+  description :  Server Actions CRUD pour les équipes (Team), création, modification, déplacement hiérarchique.
+  role :         Server Actions (next-safe-action + Zod).
+  functioning :  Actions protégées (auth). createTeam crée une équipe avec validation teamType, slug auto-généré. updateTeamParent permet le changement de parentId par drag & drop ou flèche. updateTeam met à jour nom, description. deleteTeam avec réassignation des enfants (set null ou reparent). Utilise Prisma transaction pour assurer la cohérence hiérarchique.
+  package :      team
+  imports :
+  - { auth } from better-auth/server
+  - { z } from zod
+  - { action } from next-safe-action
+  - prisma
+  exports :
+  - createTeam, updateTeam, updateTeamParent, deleteTeam
+  props :        Arguments zodifiés :
+  - createTeam: { name, teamType, parentId? }
+  - updateTeamParent: { teamId, newParentId }
+  - updateTeam: { teamId, name, description }
+  - deleteTeam: { teamId }
+  usedBy :
+  - TeamForm, WorkspacePage, TreeView (DnD handlers)
+  notes :
+  - Vérification des droits (OWNER/ADMIN) avant modification.
+  - updateTeamParent vérifie qu’on ne crée pas de cycle.
+  - Slug unique généré avec slugify, gestion conflit.
+*/
+Fichier : /features/team/store/team-store.ts
+
+text
+//@/features/team/store/team-store.ts
+/*
+  path :         /features/team/store/team-store.ts
+  description :  Store Zustand pour la gestion d’état des équipes et de leur arborescence.
+  role :         Store Zustand (Client).
+  functioning :  Contient la liste des équipes, leur arbre (structure hiérarchique), et les sélections (équipe active). Synchronisé avec le serveur via React Query ou appels directs aux server actions, puis mise à jour locale pour DnD instantané (optimistic). Méthodes : setTeams, updateParentLocal, réorganiser l’ordre displayOrder.
+  package :      team
+  imports :
+  - { create } from zustand
+  - { devtools } from zustand/middleware
+  - { Team } from @prisma/client (type)
+  exports :
+  - useTeamStore (hook)
+  props :        Aucune (store)
+  usedBy :
+  - TeamTree, WorkspacePage, composants DnD
+  notes :
+  - Utilisé pour le drag & drop : lors du drop, mise à jour immédiate du parentId et de l’ordre dans le store, puis synchronisation avec le serveur.
+  - Persistance possible mais non requise ici.
+*/
+Fichier : /components/team/team-tree.tsx
+
+text
+//@/components/team/team-tree.tsx
+/*
+  path :         /components/team/team-tree.tsx
+  description :  Vue arborescente interactive des équipes avec support drag & drop et flèches.
+  role :         Composant Client (UI lourde).
+  functioning :  Utilise le store Zustand pour lire l’arbre. Affiche une liste recursive d’éléments TeamNode. Chaque nœud est draggable (useDraggable) et droppable (useDroppable) de @dnd-kit. Les flèches Haut/Bas réorganisent l’ordre au sein du même parent (via keyboard events). Clic sur un nœud affiche/modifie les détails. Ajout de sous-équipe via formulaire inline. Responsive : sur mobile, le DnD est remplacé par des boutons de déplacement.
+  package :      team
+  imports :
+  - { DndContext, useDraggable, useDroppable } from @dnd-kit/core
+  - { useTeamStore }
+  - { updateTeamParent, updateTeamDisplayOrder } server actions
+  - TeamNode (sous-composant)
+  exports :
+  - TeamTree
+  props :
+  - workspaceId: string (ID de la racine pour filtrer)
+  usedBy :
+  - /app/workspace/page.tsx
+  notes :
+  - Accessibilité : rôles ARIA tree, treeitem, gestion clavier (tab, flèches).
+  - Performance : memoisation des nœuds.
+*/
+Fichier : /components/team/team-form.tsx
+
+text
+//@/components/team/team-form.tsx
+/*
+  path :         /components/team/team-form.tsx
+  description :  Formulaire de création/édition d’une équipe (nom, type, parent).
+  role :         Composant Client.
+  functioning :  Utilise react-hook-form. Champ parentId : liste déroulante filtrée (équipes autorisées comme parent, exclut les descendants). Sélection du teamType (WORKSPACE, ORGANIZATION, etc.). Appelle createTeam ou updateTeam. Validation : nom unique dans le parent.
+  package :      team
+  imports :
+  - useForm, zodResolver
+  - { createTeam, updateTeam } actions
+  - Select, Input, Button (shadcn)
+  - useQuery pour charger la liste des parents possibles
+  exports :
+  - TeamForm
+  props :
+  - team?: Team (pour édition)
+  - parentId?: string (pré-sélection)
+  - onSuccess?: () => void
+  usedBy :
+  - WorkspacePage (création racine), TeamTree (création enfant)
+  notes :
+  - Gère le cas de changement de type interdit (ex: un WORKSPACE ne peut devenir enfant).
+*/
+Épic 3 – Gestion des Projets (Project)
+Fichier : /features/project/actions/project-actions.ts
+
+text
+//@/features/project/actions/project-actions.ts
+/*
+  path :         /features/project/actions/project-actions.ts
+  description :  Server Actions pour le CRUD des projets, changement de statut et réorganisation.
+  role :         Server Actions (next-safe-action).
+  functioning :  createProject (name, teamId, description) génère automatiquement le slug. updateProjectStatus (ACTIVE, ARCHIVED, DRAFT). updateProjectOrder met à jour displayOrder pour le DnD. deleteProject vérifie qu’aucun ItemScrum n’est rattaché (ou cascade). Toutes les actions vérifient l’appartenance à l’équipe et les droits (Manager+).
+  package :      project
+  imports :
+  - auth, z, prisma
+  - { action } from next-safe-action
+  exports :
+  - createProject, updateProject, updateProjectStatus, updateProjectOrder, deleteProject
+  props :        (zod)
+  usedBy :
+  - ProjectForm, ProjectView, ProjectBoard
+  notes :
+  - Slug unique par projet.
+  - updateProjectOrder reçoit un tableau d’IDs ordonnés.
+*/
+Fichier : /features/project/store/project-store.ts
+
+text
+//@/features/project/store/project-store.ts
+/*
+  path :         /features/project/store/project-store.ts
+  description :  Store Zustand pour la vue locale des projets (ordre, statut, toggle).
+  role :         Store Client.
+  functioning :  Stocke la liste des projets de l’équipe, le mode d’affichage (vue carte ou liste), et l’ordre local (optimistic). Actions : setProjects, reorderProjects (optimistic update), toggleViewMode. Synchronisé avec le serveur.
+  package :      project
+  imports :
+  - zustand, devtools
+  exports :
+  - useProjectStore
+  usedBy :
+  - ProjectView, ProjectBoard
+  notes :
+  - Le DnD modifie l’ordre local puis appelle updateProjectOrder.
+*/
+Fichier : /components/project/project-form.tsx
+
+text
+//@/components/project/project-form.tsx
+/*
+  path :         /components/project/project-form.tsx
+  description :  Formulaire de création/édition de projet.
+  role :         Composant Client.
+  functioning :  Gère les champs name, description, teamId (caché si contexte). Auto-génération de slug (prévisualisation). Validation côté client. Soumission vers createProject ou updateProject.
+  package :      project
+  imports :
+  - useForm, zodResolver
+  - projectActions
+  - shadcn/ui (Dialog, Input, etc.)
+  exports :
+  - ProjectForm
+  props :
+  - teamId: string (obligatoire)
+  - project?: Project (édition)
+  - onClose: () => void
+  usedBy :
+  - WorkspacePage, ProjectView (création)
+  notes :
+  - Le slug est généré en temps réel à partir du nom (utilitaire slugify).
+*/
+Fichier : /components/project/project-view.tsx
+
+text
+//@/components/project/project-view.tsx
+/*
+  path :         /components/project/project-view.tsx
+  description :  Vue des projets d’une équipe avec toggle Carte/Liste et DnD.
+  role :         Composant Client.
+  functioning :  Lit les projets depuis le store Zustand. Utilise @dnd-kit pour le drag & drop (sur les cartes) afin de changer l’ordre (displayOrder). Le toggle de vue (Switch ou boutons) change l’affichage entre grille de cartes et tableau/liste. Les projets affichent leur statut, nombre d’items Scrum. Chaque projet est cliquable (lien vers /project/[slug]).
+  package :      project
+  imports :
+  - DndContext, SortableContext, useSortable
+  - useProjectStore
+  - ProjectCard, ProjectListItem
+  - ToggleGroup (shadcn)
+  exports :
+  - ProjectView
+  props :
+  - teamId: string
+  usedBy :
+  - /app/workspace/[workspaceId]/page.tsx
+  notes :
+  - Responsive : en mobile, la liste est forcée.
+  - Optimistic : l’ordre change immédiatement, puis persistance.
+*/
+Fichier : /app/project/[slug]/page.tsx
+
+text
+//@/app/project/[slug]/page.tsx
+/*
+  path :         /app/project/[slug]/page.tsx
+  description :  Page détail d’un projet (tableau de bord Scrum, détails, artefacts).
+  role :         Page Serveur avec données initiales.
+  functioning :  Récupère le projet par slug, l’équipe associée. Passe les données à des composants clients : ProjectHeader (infos, changement statut), ItemScrumManager (backlog), ProjectBoard (Kanban), ProjectArtifacts (stack et fichiers). Vérifie les droits d’accès.
+  package :      project
+  imports :
+  - prisma, auth
+  - ProjectHeader, ItemScrumManager, ProjectBoard, ProjectArtifacts
+  exports :
+  - default ProjectDetailPage
+  props :        { params: { slug: string } }
+  usedBy :
+  - Navigation depuis ProjectView
+  notes :
+  - Revalidation lors des mutations (revalidatePath).
+*/
+Épic 4 – Backlog & Board Scrum (ItemScrum)
+Fichier : /features/item-scrum/actions/item-scrum-actions.ts
+
+text
+//@/features/item-scrum/actions/item-scrum-actions.ts
+/*
+  path :         /features/item-scrum/actions/item-scrum-actions.ts
+  description :  Server Actions pour la gestion des items Scrum (Epic, US, Task) : CRUD, changement de parent, réordonnancement, statut.
+  role :         Server Actions (next-safe-action).
+  functioning :  createItemScrum avec validation du type et parent (le parent doit être d’un type compatible). updateItemParent : change le parentId, et si l’item devient racine (parentId = null), son type est forcé à EPIC. updateItemStatus pour le board Kanban. updateItemOrder gère le displayOrder. deleteItem avec récursivité ou réassignation. Utilise Prisma transactions pour la cohérence hiérarchique.
+  package :      item-scrum
+  imports :
+  - auth, z, prisma
+  - safe-action
+  exports :
+  - createItemScrum, updateItemScrum, updateItemParent, updateItemStatus, updateItemOrder, deleteItemScrum
+  props :        (arguments zodifiés)
+  usedBy :
+  - ItemForm, ItemTreeView, ScrumBoard
+  notes :
+  - Mutation automatique du type : si item devient racine -> EPIC. Si un EPIC devient enfant -> USERSTORY (logique métier à définir).
+  - Vérification des droits (appartenance au projet, rôle).
+*/
+Fichier : /features/item-scrum/store/item-scrum-store.ts
+
+text
+//@/features/item-scrum/store/item-scrum-store.ts
+/*
+  path :         /features/item-scrum/store/item-scrum-store.ts
+  description :  Store Zustand pour l’arbre des items Scrum et l’état du board.
+  role :         Store Client.
+  functioning :  Stocke l’arbre hiérarchique (flat + map pour reconstruction). Gère les modifications optimistes (drag & drop, ajout enfant). Synchronisé avec React Query ou appels directs. Contient les colonnes du Kanban et leur items.
+  package :      item-scrum
+  imports :
+  - zustand
+  - devtools, immer (optionnel)
+  exports :
+  - useItemScrumStore
+  usedBy :
+  - ItemTreeView, ScrumBoard, ItemForm
+  notes :
+  - Méthode moveItem(sourceId, targetParentId, newIndex) pour DnD.
+  - Recalcule automatiquement l’ordre visuel.
+*/
+Fichier : /components/item-scrum/item-tree-view.tsx
+
+text
+//@/components/item-scrum/item-tree-view.tsx
+/*
+  path :         /components/item-scrum/item-tree-view.tsx
+  description :  Vue arborescente des items Scrum d’un projet, avec DnD, ajout enfant et navigation clavier.
+  role :         Composant Client.
+  functioning :  Affiche récursivement les nœuds (Epic > User Story > Task). Chaque nœud est un ItemTreeNode. Au survol, un bouton “+” permet d’ajouter un enfant (type compatible). Support DnD vertical (même parent) et DnD inter-parent (changement de parentId). Flèches pour réordonnancer. L’état est géré via le store. Clic sur un nœud ouvre le panneau de détail (ItemDetailSheet). Utilise @dnd-kit/sortable pour le tri.
+  package :      item-scrum
+  imports :
+  - DndContext, SortableContext, useSortable
+  - useItemScrumStore
+  - ItemTreeNode, AddItemButton
+  - Button, Tooltip (shadcn)
+  exports :
+  - ItemTreeView
+  props :
+  - projectId: string
+  usedBy :
+  - ProjectDetailPage (backlog)
+  notes :
+  - Accessibilité : rôles treegrid, aria-level.
+  - Performance : virtualisation si liste longue (non prioritaire).
+  - Responsive : colonnes réductibles, action sheet mobile.
+*/
+Fichier : /components/item-scrum/item-form.tsx
+
+text
+//@/components/item-scrum/item-form.tsx
+/*
+  path :         /components/item-scrum/item-form.tsx
+  description :  Formulaire de création/édition d’un item Scrum (type, nom, description, priorité, personas).
+  role :         Composant Client.
+  functioning :  react-hook-form. Le champ “type” est contraint selon le parent. La sélection du parent est filtrée dynamiquement (seuls les items pouvant avoir des enfants, et pour un type donné). Sélection des personas via checkboxes. Validation avec zod (slug auto-généré). Soumission via actions.
+  package :      item-scrum
+  imports :
+  - useForm, zodResolver
+  - createItemScrum, updateItemScrum
+  - useQuery (liste parents, personas)
+  - Command (cmdk) pour sélection parent
+  exports :
+  - ItemForm
+  props :
+  - projectId: string
+  - defaultParentId?: string
+  - item?: ItemScrum (édition)
+  - onSuccess?: () => void
+  usedBy :
+  - ItemTreeView (ajout), ItemDetailSheet (édition)
+  notes :
+  - Filtrage parent : exclut les tâches comme parent, etc.
+  - Le type “TYPE” (racine générique) peut être utilisé pour des regroupements.
+*/
+Fichier : /components/item-scrum/scrum-board.tsx
+
+text
+//@/components/item-scrum/scrum-board.tsx
+/*
+  path :         /components/item-scrum/scrum-board.tsx
+  description :  Tableau Kanban avec colonnes (TODO, IN_PROGRESS, REVIEW, DONE) et DnD horizontal.
+  role :         Composant Client.
+  functioning :  Utilise @dnd-kit/core avec des zones droppables par colonne. Les tâches (type TASK) sont affichées comme cartes draggables. Le DnD horizontal entre colonnes change le statut (via server action updateItemStatus). Le DnD vertical dans une colonne réordonne. L’état provient du store ou d’une query filtrée (tâches sans enfants). Seules les tâches apparaissent, ou on peut afficher les US si configuré.
+  package :      item-scrum
+  imports :
+  - DndContext, useDroppable, useDraggable
+  - useItemScrumStore
+  - KanbanColumn, TaskCard
+  - updateItemStatus, updateItemOrder
+  exports :
+  - ScrumBoard
+  props :
+  - projectId: string
+  usedBy :
+  - ProjectDetailPage (onglet Board)
+  notes :
+  - Responsive : scroll horizontal sur mobile, colonne réduite.
+  - Animations framer-motion pour les transitions.
+*/
+Fichier : /components/item-scrum/item-detail-sheet.tsx
+
+text
+//@/components/item-scrum/item-detail-sheet.tsx
+/*
+  path :         /components/item-scrum/item-detail-sheet.tsx
+  description :  Panneau latéral (Sheet) affichant le détail complet d’un item Scrum, avec édition inline et lien vers les fichiers.
+  role :         Composant Client.
+  functioning :  Sheet de shadcn/ui. Affiche les propriétés (type, statut, priorité, personas, description). Bouton d’édition ouvre ItemForm en mode édition. Section “Fichiers liés” (via itemScrumId) avec possibilité d’ajouter/supprimer des fichiers. Utilise une query pour charger les fichiers liés.
+  package :      item-scrum
+  imports :
+  - Sheet, SheetContent, SheetHeader (shadcn)
+  - ItemForm, FileLinkList
+  - useItemScrumStore
+  exports :
+  - ItemDetailSheet
+  props :
+  - item: ItemScrum | null
+  - open: boolean
+  - onOpenChange: (open: boolean) => void
+  usedBy :
+  - ItemTreeView (clic nœud)
+  notes :
+  - Gère l’édition sans rechargement via store.
+  - Lien vers le fichier dans l’explorateur.
+*/
+Épic 5 – Architecture Technique & Artefacts
+Fichier : /features/project-item-stack/actions/stack-actions.ts
+
+text
+//@/features/project-item-stack/actions/stack-actions.ts
+/*
+  path :         /features/project-item-stack/actions/stack-actions.ts
+  description :  Server Actions CRUD pour les stacks techniques (ProjectItemStack).
+  role :         Server Actions (next-safe-action).
+  functioning :  createStack (projectId, name, cmd, userCase), updateStack, deleteStack. Vérifie que l’utilisateur a le rôle Tech Lead ou Admin sur le projet.
+  package :      project-item-stack
+  imports :
+  - auth, z, prisma
+  - action
+  exports :
+  - createStack, updateStack, deleteStack
+  props :        (zod)
+  usedBy :
+  - StackForm, StackList
+  notes :
+  - Une stack est liée à un projet.
+*/
+Fichier : /features/project-item-file/actions/file-actions.ts
+
+text
+//@/features/project-item-file/actions/file-actions.ts
+/*
+  path :         /features/project-item-file/actions/file-actions.ts
+  description :  Server Actions pour la gestion des fichiers/dossiers (ProjectItemFile) : création, mise à jour, déplacement, liaison Scrum.
+  role :         Server Actions.
+  functioning :  createFile (nom, type FOLDER/FILE, parentId, stackId, projetId). updateFileParent pour DnD dans l’arborescence. updateFileMetadata (categoryFile, fileType, etc.). linkToItemScrum (ajout itemScrumId). deleteFile avec gestion récursive. L’import de contenu (upload) sera géré via une action séparée.
+  package :      project-item-file
+  imports :
+  - auth, z, prisma
+  exports :
+  - createFile, updateFile, updateFileParent, linkToItemScrum, deleteFile, updateFileMetadata
+  props :        (zod)
+  usedBy :
+  - FileExplorer, FileForm
+  notes :
+  - Vérifie la cohérence : un dossier ne peut pas être lié à un itemScrum (ou si ?).
+  - path construit automatiquement via la hiérarchie.
+*/
+Fichier : /components/project-item-file/file-explorer.tsx
+
+text
+//@/components/project-item-file/file-explorer.tsx
+/*
+  path :         /components/project-item-file/file-explorer.tsx
+  description :  Explorateur de fichiers arborescent (type VS Code) avec DnD, création et liaison Scrum.
+  role :         Composant Client.
+  functioning :  Affiche l’arborescence des ProjectItemFile d’un projet. Support DnD pour déplacer fichiers/dossiers (updateFileParent). Menu contextuel (clic droit) pour renommer, supprimer, lier à une tâche. Double-clic sur un fichier ouvre un éditeur (si contenu). L’arbre est fourni par un store Zustand ou React Query. Les nœuds sont récursifs. Support clavier (flèches, F2 pour rename).
+  package :      project-item-file
+  imports :
+  - DndContext, useDraggable, useDroppable
+  - ContextMenu (shadcn)
+  - FileNode
+  - useFileStore
+  exports :
+  - FileExplorer
+  props :
+  - projectId: string
+  usedBy :
+  - ProjectDetailPage (onglet “Architecture”)
+  notes :
+  - Intégration future avec Monaco Editor pour l’édition de contenu.
+  - Responsive : arbre en full width sur mobile, avec bouton “Nouveau”.
+*/
+Fichier : /features/project-item-file/store/file-store.ts
+
+text
+//@/features/project-item-file/store/file-store.ts
+/*
+  path :         /features/project-item-file/store/file-store.ts
+  description :  Store Zustand pour l’état de l’explorateur de fichiers.
+  role :         Store Client.
+  functioning :  Contient l’arbre des fichiers, le fichier sélectionné, l’état d’expansion des dossiers. Méthodes pour ajouter/supprimer localement (optimistic), déplacer (changement parentId). Synchronisé avec les server actions.
+  package :      project-item-file
+  imports :
+  - zustand
+  exports :
+  - useFileStore
+  usedBy :
+  - FileExplorer, FileEditor
+  notes :
+  - Utilise une map pour accès rapide aux nœuds.
+*/
+Fichier : /app/api/upload/analyse/route.ts
+
+text
+//@/app/api/upload/analyse/route.ts
+/*
+  path :         /app/api/upload/analyse/route.ts
+  description :  Endpoint API pour uploader un fichier de code, analyser avec ts-morph, et retourner imports, exports, props.
+  role :         Route Handler (API Next.js).
+  functioning :  Reçoit un fichier (multipart/form-data) ou un contenu textuel. Utilise ts-morph pour parser le code TypeScript/TSX. Extrait les imports, exports nommés/default, et les props des composants (interfaces). Retourne un objet JSON structuré. Stocke éventuellement le contenu dans ProjectItemFileContent.
+  package :      project-item-file
+  imports :
+  - { Project } from ts-morph
+  - next/server (NextRequest, NextResponse)
+  - auth (vérification)
+  exports :
+  - POST (handler)
+  props :        Request body: { fileContent: string, language: string } ou FormData
+  usedBy :
+  - FileForm (upload), future automatisation
+  notes :
+  - Analyse basique : reconnaissance des composants fonction fléchée/function.
+  - Gestion d’erreur si parsing échoue.
+*/
+Épic 6 – Galerie & Assets (Gallery)
+Fichier : /features/gallery/actions/gallery-actions.ts
+
+text
+//@/features/gallery/actions/gallery-actions.ts
+/*
+  path :         /features/gallery/actions/gallery-actions.ts
+  description :  Server Actions CRUD pour les galeries et leurs items.
+  role :         Server Actions.
+  functioning :  createGallery (name, visibility, userId). updateGallery, deleteGallery. createGalleryItem via UploadThing (gère l’upload et crée l’entrée). deleteGalleryItem. linkGalleryItemToItemScrum (relation additionnelle si besoin). Vérification droits.
+  package :      gallery
+  imports :
+  - auth, z, prisma
+  - UTApi (uploadthing/server)
+  exports :
+  - createGallery, updateGallery, deleteGallery, createGalleryItem, deleteGalleryItem
+  props :        (zod)
+  usedBy :
+  - GalleryPage, GalleryForm
+  notes :
+  - La relation GalleryItem ↔ ItemScrum peut être gérée via une table de jointure ou champ itemScrumId (à ajouter au schéma si besoin).
+*/
+Fichier : /components/gallery/gallery-grid.tsx
+
+text
+//@/components/gallery/gallery-grid.tsx
+/*
+  path :         /components/gallery/gallery-grid.tsx
+  description :  Grille d’affichage des images d’une galerie avec upload et liens Scrum.
+  role :         Composant Client.
+  functioning :  Affiche les GalleryItem sous forme de mosaïque responsive (grid CSS). Chaque image est cliquable (lightbox). Bouton d’upload (UploadThing). Sur chaque image, possibilité de lier à une User Story via un menu contextuel (sélection ItemScrum). Drag & drop pour réorganiser l’ordre d’affichage (displayOrder). Gère le chargement infini ou pagination.
+  package :      gallery
+  imports :
+  - UploadButton, UploadDropzone
+  - GalleryItemCard, Lightbox
+  - useGalleryStore
+  - DndContext (optionnel)
+  exports :
+  - GalleryGrid
+  props :
+  - galleryId: string
+  usedBy :
+  - GalleryDetailPage
+  notes :
+  - Optimisation images : next/image avec placeholder.
+  - Visibility : vérifier avant affichage public.
+*/
+Fichier : /app/gallery/[slug]/page.tsx
+
+text
+//@/app/gallery/[slug]/page.tsx
+/*
+  path :         /app/gallery/[slug]/page.tsx
+  description :  Page publique ou privée d’une galerie.
+  role :         Page Serveur (ou ISR).
+  functioning :  Charge la galerie par slug et ses items. Si visibilité PRIVATE, vérifie l’authentification et l’appartenance. Affiche GalleryGrid. SEO via next-seo.
+  package :      gallery
+  imports :
+  - prisma, auth
+  - GalleryGrid
+  exports :
+  - default GalleryDetailPage
+  props :        { params: { slug: string } }
+  usedBy :
+  - Lien direct ou depuis liste galeries.
+  notes :
+  - Cache si visibilité PUBLIC (revalidate).
+*/
