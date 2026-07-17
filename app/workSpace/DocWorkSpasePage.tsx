@@ -21,7 +21,7 @@
 
 export default function WorkspacePresentationPage() {
   return (
-    <div className=" mx-auto max-w-4xl px-6 py-10 text-gray-100">
+    <div className="bg-blue-900 mx-auto max-w-4xl px-6 py-10 text-gray-100">
       {/* En‑tête avec le DisplayUser */}
       <div className="mb-8 flex items-center justify-between border-b border-white/10 pb-4">
         <h1 className="text-3xl font-bold text-white">
@@ -35,8 +35,7 @@ export default function WorkspacePresentationPage() {
         <p>
           Cette page présente l’architecture et les fonctionnalités prévues pour
           le tableau de bord <strong className="text-white">/workspace</strong>.
-          Aucune donnée réelle n’est affichée ici – il s’agit d’une présentation
-          conceptuelle.
+          – il s’agit d’une présentation conceptuelle.
         </p>
       </div>
 

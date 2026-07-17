@@ -25,6 +25,7 @@ dois gerer la hierarchie corectement en accord avec le schema . si besopins le d
 import prisma from "@/lib/prisma";
 import { ProjectView } from "@/features/project/components/project-view";
 import DisplayUser from "@/components/common/DisplayUser";
+import HardBackLog from "./HardBackLog";
 
 export default async function ProjectsPage() {
   // 1. On récupère les projets AVEC la team associée
@@ -74,6 +75,9 @@ export default async function ProjectsPage() {
           initialProjects={serializedProjects as any}
           availableTeams={serializedTeams as any}
         />
+      </section>
+      <section>
+        <HardBackLog />
       </section>
     </main>
   );

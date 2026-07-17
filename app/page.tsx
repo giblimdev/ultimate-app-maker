@@ -11,50 +11,6 @@
 */
 
 /*
-Étape 1 : Gestion des Teams & Workspaces (La fondation)
-Pourquoi ? Ton formulaire de création de projet propose une liste déroulante availableTeams. Si tu n'as pas d'interface pour créer des Teams, ton utilisateur ne pourra pas créer de projet.
-
-Ce qu'il faut construire :
-
-Le Schéma DB : Ton enum Teamtype contient une coquille (TEAMFuNCTIONAL au lieu de TEAM_FUNCTIONAL). Corrige-la dans schema.prisma et regénère (prisma generate).
-La feature Teams (similaire à Projects) :
-src/features/teams/actions/team-actions.ts (CRUD Safe Actions)
-src/features/teams/hooks/use-team-store.ts (Zustand)
-src/features/teams/components/team-view.tsx
-src/features/teams/components/team-form.tsx
-La page UI : src/app/teams/page.tsx ✅
-(Server component qui fetch les teams avec leur relation children pour afficher la hiérarchie Workspace -> Org -> Team).
-
-Étape 2 : Le Board Scrum (ItemScrum)
-Pourquoi ? Une fois un projet créé, le cœur de ton app est la gestion du backlog (Epics > User Stories > Tasks).
-
-Ce qu'il faut construire :
-
-La page du Projet :
-src/app/projects/[projectId]/page.tsx 
-(Server Component). C'est ici que tu affiches le détail d'un projet.
-La feature ItemScrum :
-src/features/item-scrum/actions/item-scrum-actions.ts : 
-CRUD pour créer des tâches, mais aussi gérer la hiérarchie (assigner un parentId).
-
-src/features/item-scrum/components/scrum-board.tsx : 
-Un tableau Kanban (colonnes : TODO, IN_PROGRESS, REVIEW, DONE) utilisant @dnd-kit pour déplacer les cartes horizontalement (changer le statut).
-
-src/features/item-scrum/components/item-tree-view.tsx : 
-Une vue arborescente (comme un explorateur de fichiers) pour voir les Epics, déplier les US, et déplier les Tasks.
-
-
-Étape 3 : Les Artefacts & Fichiers de code (La spécificité de ton app)
-Pourquoi ? C'est ce qui différencie ton app d'un Trello classique. Une Task est liée à du code (HOOK, COMPONENT).
-
-Ce qu'il faut construire :
-
-Mise à jour du Schéma : Décommenter et finaliser tes modèles ProjectItemStack et ProjectItemFile dans schema.prisma.
-La feature Artefacts :
-src/features/artifacts/components/file-explorer.tsx : Une vue type VS Code pour naviguer dans les fichiers du projet ( organisé par ArtifactType : Page, Hook, Service...).
-Lier un ItemScrum (une Task) à un ProjectItemFile via un champ relationnel ou un tableau d'IDs dans ton schéma.
-Étape 4 : Galerie & Assets (Pour les Designers)
-Pourquoi ? Ton modèle Gallery et GalleryItem est prêt, il faut l'exploiter.
 
 Ce qu'il faut construire :
 
@@ -103,20 +59,6 @@ export default function Home() {
           <Layers className="w-6 h-6 text-primary" />
           Ultimate App Maker
         </div>
-        <nav className="flex gap-4 items-center">
-          <Link
-            href="/auth/signin"
-            className="text-sm hover:text-primary transition-colors"
-          >
-            Se connecter
-          </Link>
-          <Link
-            href="/auth/register"
-            className="bg-primary text-primary-foreground px-4 py-2 rounded-md text-sm font-medium hover:bg-primary/90 transition-colors"
-          >
-            Commencer
-          </Link>
-        </nav>
       </header>
 
       {/* Hero Section */}

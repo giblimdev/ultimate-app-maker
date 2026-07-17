@@ -96,7 +96,7 @@ export default async function WorkspacePage() {
         */}
       </section>
       {/* Section de présentation / documentation (composant importé) */}
-      <section className="bg-white border rounded-lg shadow-sm p-4 md:p-6">
+      <section>
         <WorkspacePresentationPage />
       </section>
     </main>

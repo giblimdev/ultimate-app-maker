@@ -10,6 +10,7 @@ import {
 } from "@dnd-kit/core";
 import { ItemTreeView } from "./item-tree-view";
 import { ItemForm } from "./item-form";
+import { FileForm } from "@/features/files/components/file-form";
 import { Plus } from "lucide-react";
 import {
   updateItemParent,
@@ -26,20 +27,26 @@ export function ItemScrumManager({
   projectId,
 }: ItemScrumManagerProps) {
   const [items, setItems] = useState(initialItems);
-  const [isFormOpen, setIsFormOpen] = useState(false);
 
-  // State pour gérer si on crée ou si on édite
+  // État pour le formulaire d'Item Scrum (Création/Édition)
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [itemToEdit, setItemToEdit] = useState<any | null>(null);
   const [formConfig, setFormConfig] = useState<{
     type: "EPIC" | "USERSTORY" | "TASK";
     parentId: string | null;
   }>({ type: "EPIC", parentId: null });
 
+  // État pour le formulaire de Lien de Code (ProjectItemFile)
+  const [isFileFormOpen, setIsFileFormOpen] = useState(false);
+  const [activeItemScrumId, setActiveItemScrumId] = useState<string | null>(
+    null,
+  );
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
   );
 
-  // --- Create ---
+  // --- Create (ItemScrum) ---
   const handleAddRoot = () => {
     setItemToEdit(null);
     setFormConfig({ type: "EPIC", parentId: null });
@@ -57,7 +64,12 @@ export function ItemScrumManager({
     setIsFormOpen(false);
   };
 
-  // --- Update ---
+  const handleItemsBulkCreated = (newItems: any[]) => {
+    setItems((prev) => [...prev, ...newItems]);
+    setIsFormOpen(false);
+  };
+
+  // --- Update (ItemScrum) ---
   const handleEditItem = (item: any) => {
     setItemToEdit(item);
     setIsFormOpen(true);
@@ -71,7 +83,7 @@ export function ItemScrumManager({
     setItemToEdit(null);
   };
 
-  // --- Delete ---
+  // --- Delete (ItemScrum) ---
   const handleDeleteItem = async (id: string) => {
     if (
       !confirm(
@@ -80,15 +92,12 @@ export function ItemScrumManager({
     )
       return;
 
-    // Optimistic UI : on retire l'item localement
-    // Note: pour faire parfait, il faudrait aussi updater les enfants pour qu'ils deviennent des Epics localement
     setItems((prev) => prev.filter((item) => item.id !== id));
 
     try {
       await deleteItemScrum({ id });
     } catch (error) {
       console.error("Erreur suppression:", error);
-      // En cas d'erreur, on pourrait recharger les données
     }
   };
 
@@ -121,6 +130,19 @@ export function ItemScrumManager({
     }
   };
 
+  // --- Link Code (ProjectItemFile) ---
+  const handleLinkCode = (itemId: string) => {
+    setActiveItemScrumId(itemId);
+    setIsFileFormOpen(true);
+  };
+
+  const handleFilesCreated = () => {
+    // Quand des fichiers sont liés, on ferme le modal.
+    // Idéalement, plus tard, on mettra à jour l'UI pour afficher un badge "Paperclip" sur l'item.
+    setIsFileFormOpen(false);
+    setActiveItemScrumId(null);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex justify-between items-center">
@@ -140,10 +162,12 @@ export function ItemScrumManager({
             onAddChild={handleAddChild}
             onEditItem={handleEditItem}
             onDeleteItem={handleDeleteItem}
+            onLinkCode={handleLinkCode} // <-- Passage du handler au TreeView
           />
         </div>
       </DndContext>
 
+      {/* Modal pour créer/éditer un Item Scrum */}
       {isFormOpen && (
         <ItemForm
           projectId={projectId}
@@ -154,9 +178,22 @@ export function ItemScrumManager({
           }}
           onItemCreated={handleItemCreated}
           onItemUpdated={handleItemUpdated}
+          onItemsBulkCreated={handleItemsBulkCreated}
           defaultType={formConfig.type}
           defaultParentId={formConfig.parentId}
           itemToEdit={itemToEdit}
+        />
+      )}
+
+      {/* Modal pour lier des fichiers de code à un Item Scrum */}
+      {isFileFormOpen && activeItemScrumId && (
+        <FileForm
+          itemScrumId={activeItemScrumId}
+          onClose={() => {
+            setIsFileFormOpen(false);
+            setActiveItemScrumId(null);
+          }}
+          onFilesCreated={handleFilesCreated}
         />
       )}
     </div>

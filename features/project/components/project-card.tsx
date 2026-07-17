@@ -59,7 +59,7 @@ export function ProjectCard({ project, onEdit }: ProjectCardProps) {
 
       {/* Zone cliquable vers la page du projet */}
       <Link
-        href={`/project/${project.id}`}
+        href={`/project/${project.id}/itemScrum`}
         className="flex-1 hover:text-primary transition-colors"
       >
         <h3 className="text-lg font-bold text-gray-900">{project.name}</h3>

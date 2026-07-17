@@ -51,7 +51,7 @@ export function ProjectListItem({ project, onEdit }: ProjectListItemProps) {
 
       {/* Zone cliquable vers la page du projet */}
       <Link
-        href={`/project/${project.id}`}
+        href={`/project/${project.id}/itemScrum`}
         className="flex-1 min-w-0 hover:text-primary transition-colors"
       >
         <h3 className="text-sm font-semibold text-gray-900 truncate">

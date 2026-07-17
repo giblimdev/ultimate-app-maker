@@ -77,6 +77,16 @@ model User {
   projects Project[]
 
   itemScrums ItemScrum[]
+
+  projectItemStacks ProjectItemStack[]
+
+  projectItemFiles ProjectItemFile[]
+
+  projectItemFileContents ProjectItemFileContent[]
+
+  stacks Stack[]
+
+  personas Persona[]
 }
 
 model Session {
@@ -266,9 +276,39 @@ model Project {
 
   team       Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
   creator    User        @relation(fields: [creatorId], references: [id])
+  personas   Persona[]
   itemsScrum ItemScrum[] // tous les items du projet
 
   projectItemStacks ProjectItemStack[]
+
+  stacks Stack[]
+}
+
+model Persona {
+  id           String   @id @default(cuid())
+  displayOrder Int      @default(0)
+  role         String
+  besoins      String[]
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  creatorId    String
+  creator      User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model Stack {
+  id           String   @id @default(cuid())
+  displayOrder Int      @default(0)
+  creatorId    String
+  creator      User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model ItemScrum {
@@ -296,7 +336,7 @@ model ItemScrum {
   children ItemScrum[] @relation("ItemHierarchy")
 
   project          Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  creator          User              @relation(fields: [creatorId], references: [id])
+  creator          User              @relation(fields: [creatorId], references: [id], onDelete: Cascade)
   projectItemFiles ProjectItemFile[]
 
   @@unique([projectId, slug]) // slug unique par projet
@@ -321,8 +361,12 @@ model ProjectItemStack {
   projectId String
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
+  creatorId String @default("any")
+  creator   User   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
   itemFiles ProjectItemFile[]
 
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -361,9 +405,9 @@ model ProjectItemFile {
   fileType     String? // ex: "TS", "TSX", "JS", "CSS" (nineType dans ton brouillon)
   package      String? // définir à quelle entité appartient le fichier (similaire a useBy)
   path         String // Chemin complet (ex: "src/features/cart/")
-
+  script       String?
   description  String?
-  displayOrder Int     @default(0)
+  displayOrder Int           @default(0)
   role         String?
   functioning  String?
 
@@ -386,10 +430,36 @@ model ProjectItemFile {
   itemScrumId String?
   itemScrum   ItemScrum? @relation(fields: [itemScrumId], references: [id], onDelete: SetNull)
 
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  creatorId String
+
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  isActive                Boolean                  @default(true)
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  projectItemFileContents ProjectItemFileContent[]
 
   @@index([stackId])
   @@index([itemScrumId])
   @@index([parentId])
+}
+
+model ProjectItemFileContent {
+  id String @id @default(cuid())
+
+  fileId String          @unique
+  file   ProjectItemFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  content String
+  version Int
+  comment String?
+
+  creatorId String @default("any")
+  creator   User   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([fileId])
 }

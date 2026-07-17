@@ -7,7 +7,10 @@
 //exports [mainNav]
 //useby [MainNav.tsx]
 //noteIA merci de ne pas supprimer les commentaires ci-dessus, ils sont utilisés par l'IA pour comprendre le contexte du fichier et générer du code pertinent.
+/*
+lis le dossier app er genere le json de MAin Menu
 
+*/
 import {
   Home,
   LayoutDashboard,
@@ -110,16 +113,9 @@ export const mainNav: NavItem[] = [
       // PREMIER LIEN : Page d'entrée du Workspace
       {
         id: "workspace-home",
-        label: "Tous les Workspaces",
+        label: "Workspaces",
         href: "/workSpace",
         icon: Grid3x3,
-        badgeColor: "bg-purple-500",
-      },
-      {
-        id: "workspace-dashboard",
-        label: "Tableau de bord",
-        href: "/workspace/dashboard",
-        icon: LayoutDashboard,
         badgeColor: "bg-purple-500",
       },
       {
@@ -150,211 +146,72 @@ export const mainNav: NavItem[] = [
       // 3.1 Idéation
       {
         id: "project-home",
-        label: "Tous les Ptojets",
+        label: "Tous les Projets",
         href: "/project",
         icon: Grid3x3,
         badgeColor: "bg-yellow-500",
       },
       {
-        id: "project-ideation-vision",
+        id: "project*vision",
         label: "Vision Board",
-        href: "/project/ideation/vision",
+        href: "/project/vision",
         icon: Target,
         badgeColor: "bg-yellow-500",
       },
       {
         id: "project-ideation-persona",
-        label: "Personas",
-        href: "/project/ideation/personas",
+        label: "Scrum",
+        href: "/project/scrum",
         icon: Users,
         badgeColor: "bg-pink-500",
       },
       {
-        id: "project-ideation-epic",
-        label: "Epics",
-        href: "/project/ideation/epics",
+        id: "project-conception",
+        label: "Conception",
+        href: "/project/conception",
         icon: Flag,
         badgeColor: "bg-orange-500",
       },
       // 3.2 Spécifications
       {
         id: "project-spec",
-        label: "Spécifications",
+        label: "Développement",
+        href: "/project/dev",
         icon: FileCode,
-        children: [
-          // PREMIER LIEN : Page d'entrée des Spécifications
-          {
-            id: "project-spec-home",
-            label: "Toutes les Spécifications",
-            href: "/project/specifications",
-            icon: Grid3x3,
-            badgeColor: "bg-indigo-500",
-          },
-          {
-            id: "project-spec-features",
-            label: "Features",
-            href: "/project/specifications/features",
-            icon: ListChecks,
-            badgeColor: "bg-indigo-500",
-          },
-          {
-            id: "project-spec-userstories",
-            label: "User Stories",
-            href: "/project/specifications/user-stories",
-            icon: CheckSquare,
-            badgeColor: "bg-teal-500",
-          },
-        ],
       },
       // 3.3 Données
       {
         id: "project-data",
         label: "Données",
+        href: "/project/data",
         icon: Database,
-        children: [
-          // PREMIER LIEN : Page d'entrée des Données
-          {
-            id: "project-data-home",
-            label: "Toutes les Données",
-            href: "/project/data",
-            icon: Grid3x3,
-            badgeColor: "bg-cyan-500",
-          },
-          {
-            id: "project-data-entities",
-            label: "Entités",
-            href: "/project/data/entities",
-            icon: Boxes,
-            badgeColor: "bg-cyan-500",
-          },
-          {
-            id: "project-data-models",
-            label: "Modèles",
-            href: "/project/data/models",
-            icon: Table,
-            badgeColor: "bg-sky-500",
-          },
-        ],
       },
       // 3.4 Architecture
       {
         id: "project-tech",
         label: "Architecture",
+        href: "/file",
         icon: Cpu,
-        children: [
-          // PREMIER LIEN : Page d'entrée de l'Architecture
-          {
-            id: "project-tech-home",
-            label: "Toute l'Architecture",
-            href: "/project/architecture",
-            icon: Grid3x3,
-            badgeColor: "bg-violet-500",
-          },
-          {
-            id: "project-tech-stack",
-            label: "Stack Technique",
-            href: "/project/architecture/stack",
-            icon: Code2,
-            badgeColor: "bg-violet-500",
-          },
-          {
-            id: "project-tech-nodes",
-            label: "Structure",
-            href: "/project/architecture/nodes",
-            icon: FolderTree,
-            badgeColor: "bg-fuchsia-500",
-          },
-        ],
       },
       // 3.5 Design
       {
         id: "project-design",
         label: "Design",
+        href: "/project/conception",
         icon: Palette,
-        children: [
-          // PREMIER LIEN : Page d'entrée du Design
-          {
-            id: "project-design-home",
-            label: "Tout le Design",
-            href: "/project/design",
-            icon: Grid3x3,
-            badgeColor: "bg-rose-500",
-          },
-          {
-            id: "project-design-system",
-            label: "Design System",
-            href: "/project/design/system",
-            icon: Brush,
-            badgeColor: "bg-rose-500",
-          },
-          {
-            id: "project-design-ui",
-            label: "UI/UX",
-            href: "/project/design/ui-ux",
-            icon: Layout,
-            badgeColor: "bg-amber-500",
-          },
-        ],
       },
       // 3.6 Agile
       {
         id: "project-agile",
         label: "Agile",
         icon: GitBranch,
-        children: [
-          // PREMIER LIEN : Page d'entrée d'Agile
-          {
-            id: "project-agile-home",
-            label: "Tout Agile",
-            href: "/project/agile",
-            icon: Grid3x3,
-            badgeColor: "bg-emerald-500",
-          },
-          {
-            id: "project-agile-sprints",
-            label: "Sprints",
-            href: "/project/agile/sprints",
-            icon: Calendar,
-            badgeColor: "bg-emerald-500",
-          },
-          {
-            id: "project-agile-tasks",
-            label: "Tâches",
-            href: "/project/agile/tasks",
-            icon: ClipboardList,
-            badgeColor: "bg-lime-500",
-          },
-        ],
       },
       // 3.7 Livrables
       {
         id: "project-artifacts",
         label: "Livrables",
+        href: "/project/conception",
         icon: Package,
-        children: [
-          // PREMIER LIEN : Page d'entrée des Livrables
-          {
-            id: "project-artifacts-home",
-            label: "Tous les Livrables",
-            href: "/project/artifacts",
-            icon: Grid3x3,
-            badgeColor: "bg-stone-500",
-          },
-          {
-            id: "project-artifacts-files",
-            label: "Fichiers",
-            href: "/project/artifacts/files",
-            icon: FileCode2,
-            badgeColor: "bg-stone-500",
-          },
-          {
-            id: "project-artifacts-docs",
-            label: "Documentation",
-            href: "/project/artifacts/docs",
-            icon: BookOpen,
-            badgeColor: "bg-neutral-500",
-          },
-        ],
       },
     ],
   },
@@ -402,13 +259,6 @@ export const mainNav: NavItem[] = [
         href: "/tools/data-studio",
         icon: Database,
         badgeColor: "bg-blue-600",
-      },
-      {
-        id: "tools-hotspot",
-        label: "Hot Spot",
-        href: "/tools/hotspot",
-        icon: Zap,
-        badgeColor: "bg-yellow-500",
       },
     ],
   },

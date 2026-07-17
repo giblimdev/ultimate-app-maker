@@ -1,7 +1,21 @@
+//@/app/project/[projectId]/persona/pages.tsx
+
+/*
+
+met a jour ce script pour persona
+
+
+
+
+*/
+
+import React from "react";
+
 import prisma from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import { ItemScrumManager } from "@/features/item-scrum/components/item-scrum-manager";
 import DisplayUser from "@/components/common/DisplayUser";
+import Persona from "../Parsona";
 
 export default async function ProjectDetailPage({
   params,
@@ -19,9 +33,12 @@ export default async function ProjectDetailPage({
 
   if (!project) notFound();
 
-  // 2. Récupération de tous les items du projet
+  // 2. Récupération de tous les items du projet AVEC les fichiers liés
   const items = await prisma.itemScrum.findMany({
     where: { projectId: projectId },
+    include: {
+      projectItemFiles: true, // <-- C'est ici que l'on inclut les ProjectItemFile !
+    },
     orderBy: { createdAt: "asc" },
   });
 
@@ -30,6 +47,12 @@ export default async function ProjectDetailPage({
     ...item,
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
+    // On sérialise aussi les dates des fichiers liés (au cas où on en a besoin plus tard)
+    linkedFiles: item.projectItemFiles.map((file) => ({
+      ...file,
+      createdAt: file.createdAt.toISOString(),
+      updatedAt: file.updatedAt.toISOString(),
+    })),
   }));
 
   return (
@@ -48,7 +71,7 @@ export default async function ProjectDetailPage({
         </div>
         <DisplayUser />
       </header>
-
+      <Persona />
       {/* Gestionnaire d'items Scrum (Vue Hiérarchique) */}
       <section>
         <ItemScrumManager
@@ -59,3 +82,20 @@ export default async function ProjectDetailPage({
     </main>
   );
 }
+
+/*
+model Persona {
+  id           String   @id @default(cuid())
+  displayOrder Int      @default(0)
+  role         String
+  besoins      String[]
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  creatorId    String
+  creator      User     @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  projectId String
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+*/

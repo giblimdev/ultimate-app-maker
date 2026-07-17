@@ -207,3 +207,58 @@ export const deleteItemScrum = actionClient
       return { success: false, error: "Impossible de supprimer l'item." };
     }
   });
+const bulkCreateSchema = z.object({
+  projectId: z.string().min(1),
+  items: z.array(z.any()), // On accepte un tableau JSON dynamique
+});
+
+export const bulkCreateItems = actionClient
+  .schema(bulkCreateSchema)
+  .action(async ({ parsedInput }) => {
+    try {
+      const user = await getConnectedUser();
+      if (!user) throw new Error("Non autorisé");
+
+      const { projectId, items } = parsedInput;
+      const createdItems: any[] = [];
+
+      // Fonction récursive pour créer les items et leurs enfants
+      const createRecursive = async (
+        itemsToCreate: any[],
+        parentId: string | null = null,
+      ) => {
+        for (const item of itemsToCreate) {
+          const slug = item.name
+            .toLowerCase()
+            .replace(/\s+/g, "-")
+            .slice(0, 40);
+
+          const created = await prisma.itemScrum.create({
+            data: {
+              name: item.name,
+              type: item.type,
+              priority: item.priority || "MEDIUM",
+              status: item.status || "TODO",
+              slug: `${slug}-${Math.random().toString(36).slice(2, 5)}`, // Suffixe pour unicité
+              projectId,
+              creatorId: user.id,
+              parentId,
+              presona: [],
+            },
+          });
+          createdItems.push(created);
+
+          // Si l'item a des enfants, on rappelle la fonction
+          if (item.children && item.children.length > 0) {
+            await createRecursive(item.children, created.id);
+          }
+        }
+      };
+
+      await createRecursive(items);
+      return { success: true, items: createdItems };
+    } catch (error) {
+      console.error(error);
+      return { success: false, error: "Impossible d'importer les items." };
+    }
+  });

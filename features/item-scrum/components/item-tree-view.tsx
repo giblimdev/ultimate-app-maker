@@ -6,28 +6,35 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   ChevronRight,
   ChevronDown,
-  CircleDot,
-  Square,
-  List,
   Plus,
   GripVertical,
   Pencil,
   Trash2,
+  Package,
+  Target,
+  CheckSquare,
+  Circle,
+  FilePlus,
+  Paperclip,
 } from "lucide-react";
 
 interface TreeItem {
   id: string;
   name: string;
   type: string;
+  priority: string | null;
+  status: string | null;
   parentId: string | null;
+  linkedFiles?: any[];
   children?: TreeItem[];
 }
 
 interface ItemTreeViewProps {
   items: any[];
   onAddChild: (parentId: string, type: "USERSTORY" | "TASK") => void;
-  onEditItem: (item: any) => void; // Nouveau
-  onDeleteItem: (id: string) => void; // Nouveau
+  onEditItem: (item: any) => void;
+  onDeleteItem: (id: string) => void;
+  onLinkCode: (itemId: string) => void;
 }
 
 export function ItemTreeView({
@@ -35,6 +42,7 @@ export function ItemTreeView({
   onAddChild,
   onEditItem,
   onDeleteItem,
+  onLinkCode,
 }: ItemTreeViewProps) {
   const buildTree = (flatItems: any[]): TreeItem[] => {
     const tree: TreeItem[] = [];
@@ -54,11 +62,14 @@ export function ItemTreeView({
   const treeData = buildTree(items);
 
   return (
-    <div className="space-y-1 text-sm">
+    <div className="space-y-2 text-sm">
       {treeData.length === 0 ? (
-        <p className="text-muted-foreground italic text-xs">
-          Aucun Epic pour le moment.
-        </p>
+        <div className="text-center py-8 text-muted-foreground">
+          <Package className="w-8 h-8 mx-auto mb-2 opacity-50" />
+          <p className="text-xs">
+            Aucun Epic pour le moment. Cliquez sur "Nouvel Epic".
+          </p>
+        </div>
       ) : (
         treeData.map((node) => (
           <TreeNode
@@ -68,6 +79,7 @@ export function ItemTreeView({
             onAddChild={onAddChild}
             onEditItem={onEditItem}
             onDeleteItem={onDeleteItem}
+            onLinkCode={onLinkCode}
           />
         ))
       )}
@@ -75,9 +87,17 @@ export function ItemTreeView({
   );
 }
 
-function TreeNode({ node, level, onAddChild, onEditItem, onDeleteItem }: any) {
+function TreeNode({
+  node,
+  level,
+  onAddChild,
+  onEditItem,
+  onDeleteItem,
+  onLinkCode,
+}: any) {
   const [isOpen, setIsOpen] = useState(true);
   const hasChildren = node.children && node.children.length > 0;
+  const hasLinkedFiles = node.linkedFiles && node.linkedFiles.length > 0;
 
   const {
     attributes,
@@ -91,52 +111,122 @@ function TreeNode({ node, level, onAddChild, onEditItem, onDeleteItem }: any) {
   const style = {
     transform: CSS.Translate.toString(transform),
     opacity: isDragging ? 0.4 : 1,
-    backgroundColor: isOver ? "rgba(59, 130, 246, 0.1)" : "transparent",
-    borderRadius: "4px",
   };
 
-  const getIcon = () => {
-    switch (node.type) {
-      case "EPIC":
-        return <Square className="w-3 h-3 text-purple-500" />;
-      case "USERSTORY":
-        return <CircleDot className="w-3 h-3 text-blue-500" />;
-      case "TASK":
-        return <List className="w-3 h-3 text-gray-500" />;
-      default:
-        return <List className="w-3 h-3" />;
-    }
+  // Configuration visuelle enrichie par type
+  const typeConfig = {
+    EPIC: {
+      icon: Package,
+      label: "EPIC",
+      badgeColor: "text-purple-700 bg-purple-100 border-purple-300",
+      cardStyle: "bg-purple-50/80 border-purple-200 shadow-sm",
+      size: "py-2.5 px-3 text-base",
+      fontWeight: "font-bold",
+      borderAccent: "border-l-4 border-purple-500",
+    },
+    USERSTORY: {
+      icon: Target,
+      label: "US",
+      badgeColor: "text-blue-700 bg-blue-100 border-blue-300",
+      cardStyle: "bg-blue-50/70 border-blue-200",
+      size: "py-2 px-2.5 text-sm",
+      fontWeight: "font-semibold",
+      borderAccent: "border-l-4 border-blue-400",
+    },
+    TASK: {
+      icon: CheckSquare,
+      label: "TASK",
+      badgeColor: "text-gray-700 bg-gray-100 border-gray-300",
+      cardStyle: "bg-gray-50/60 border-gray-200",
+      size: "py-1.5 px-2.5 text-xs",
+      fontWeight: "font-medium",
+      borderAccent: "border-l-4 border-gray-400",
+    },
+  };
+
+  const config =
+    typeConfig[node.type as keyof typeof typeConfig] || typeConfig.TASK;
+  const Icon = config.icon;
+
+  const priorityColors: Record<string, string> = {
+    LOW: "bg-gray-100 text-gray-600",
+    MEDIUM: "bg-blue-100 text-blue-600",
+    HIGH: "bg-orange-100 text-orange-600",
+    CRITICAL: "bg-red-100 text-red-600",
   };
 
   return (
-    <div>
+    <div style={style}>
+      {/* Carte principale avec styles dynamiques */}
       <div
         ref={setDroppableRef}
-        style={style}
-        className="group flex items-center gap-1 py-1.5 px-2 transition-colors cursor-pointer"
-        onClick={() => hasChildren && setIsOpen(!isOpen)}
+        className={`
+          group flex items-center gap-2 rounded-md transition-all
+          ${config.cardStyle}
+          ${config.size}
+          ${config.fontWeight}
+          ${config.borderAccent}
+          ${isOver ? "ring-2 ring-primary ring-offset-1" : ""}
+          hover:shadow-md
+        `}
+        style={{ marginLeft: `${level * 20}px` }}
       >
+        {/* Poignée de glissement */}
         <button
           {...attributes}
           {...listeners}
           ref={setDraggableRef}
-          className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+          className="cursor-grab active:cursor-grabbing text-muted-foreground/50 hover:text-foreground touch-none"
           onClick={(e: any) => e.stopPropagation()}
         >
-          <GripVertical className="w-3 h-3" />
+          <GripVertical className="w-4 h-4" />
         </button>
 
-        {hasChildren ? (
-          isOpen ? (
-            <ChevronDown className="w-3 h-3 text-muted-foreground" />
+        {/* Chevron de déploiement */}
+        <button
+          onClick={() => hasChildren && setIsOpen(!isOpen)}
+          className="text-muted-foreground hover:text-foreground"
+        >
+          {hasChildren ? (
+            isOpen ? (
+              <ChevronDown className="w-4 h-4" />
+            ) : (
+              <ChevronRight className="w-4 h-4" />
+            )
           ) : (
-            <ChevronRight className="w-3 h-3 text-muted-foreground" />
-          )
-        ) : (
-          <span className="w-3 h-3" />
+            <Circle className="w-1 h-1 fill-current mx-1.5" />
+          )}
+        </button>
+
+        {/* Badge du type (agrandi) */}
+        <div
+          className={`flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-bold uppercase ${config.badgeColor}`}
+        >
+          <Icon className="w-4 h-4" />
+          {config.label}
+        </div>
+
+        {/* Nom de l'item */}
+        <span className="flex-1 truncate text-foreground/90">{node.name}</span>
+
+        {/* Indicateur de fichiers liés */}
+        {hasLinkedFiles && (
+          <span
+            className="flex items-center text-green-600"
+            title={`${node.linkedFiles.length} fichier(s) lié(s)`}
+          >
+            <Paperclip className="w-3.5 h-3.5" />
+          </span>
         )}
-        {getIcon()}
-        <span className="ml-1 flex-1 truncate">{node.name}</span>
+
+        {/* Badge de priorité */}
+        {node.priority && (
+          <span
+            className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${priorityColors[node.priority]}`}
+          >
+            {node.priority}
+          </span>
+        )}
 
         {/* Boutons d'action au survol */}
         <div className="opacity-0 group-hover:opacity-100 flex items-center transition-opacity">
@@ -146,10 +236,10 @@ function TreeNode({ node, level, onAddChild, onEditItem, onDeleteItem }: any) {
                 e.stopPropagation();
                 onAddChild(node.id, "USERSTORY");
               }}
-              className="text-blue-500 hover:text-blue-700 p-1"
-              title="Ajouter une US"
+              className="p-1 text-muted-foreground hover:text-blue-600"
+              title="Ajouter une User Story"
             >
-              <Plus className="w-3 h-3" />
+              <Plus className="w-3.5 h-3.5" />
             </button>
           )}
           {node.type === "USERSTORY" && (
@@ -158,22 +248,34 @@ function TreeNode({ node, level, onAddChild, onEditItem, onDeleteItem }: any) {
                 e.stopPropagation();
                 onAddChild(node.id, "TASK");
               }}
-              className="text-gray-500 hover:text-gray-700 p-1"
-              title="Ajouter une Task"
+              className="p-1 text-muted-foreground hover:text-blue-600"
+              title="Ajouter une Tâche"
             >
-              <Plus className="w-3 h-3" />
+              <Plus className="w-3.5 h-3.5" />
             </button>
           )}
+
+          {/* Bouton pour lier du code */}
+          <button
+            onClick={(e: any) => {
+              e.stopPropagation();
+              onLinkCode(node.id);
+            }}
+            className="p-1 text-muted-foreground hover:text-green-600"
+            title="Lier du code / des fichiers"
+          >
+            <FilePlus className="w-3.5 h-3.5" />
+          </button>
 
           <button
             onClick={(e: any) => {
               e.stopPropagation();
               onEditItem(node);
             }}
-            className="text-gray-500 hover:text-blue-600 p-1"
+            className="p-1 text-muted-foreground hover:text-blue-600"
             title="Modifier"
           >
-            <Pencil className="w-3 h-3" />
+            <Pencil className="w-3.5 h-3.5" />
           </button>
 
           <button
@@ -181,24 +283,26 @@ function TreeNode({ node, level, onAddChild, onEditItem, onDeleteItem }: any) {
               e.stopPropagation();
               onDeleteItem(node.id);
             }}
-            className="text-gray-500 hover:text-red-600 p-1"
+            className="p-1 text-muted-foreground hover:text-red-600"
             title="Supprimer"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
+      {/* Enfants (récursion) */}
       {hasChildren && isOpen && (
-        <div>
+        <div className="border-l border-border/50 ml-4 pl-2 mt-1 space-y-1">
           {node.children!.map((child: any) => (
             <TreeNode
               key={child.id}
               node={child}
-              level={level + 1}
+              level={1}
               onAddChild={onAddChild}
               onEditItem={onEditItem}
               onDeleteItem={onDeleteItem}
+              onLinkCode={onLinkCode}
             />
           ))}
         </div>
